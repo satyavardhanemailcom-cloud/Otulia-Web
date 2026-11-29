@@ -245,7 +245,7 @@ const PricingSection = () => {
       accentColor: "#b18b24",
       isPopular: true,
       features: [
-        "Upto 100 Listings",
+        "Upto 150 Listings",
         "$20 per extra listing",
         "13 Days Of Featured Listing",
         "Advanced Inventory Management System",
