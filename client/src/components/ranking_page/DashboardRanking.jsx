@@ -60,17 +60,34 @@ function Sidebar({ categories = [], activeSlug }) {
       if (!formattedTitle.toLowerCase().includes("2026") && !formattedTitle.toLowerCase().includes("all")) {
         formattedTitle = `${formattedTitle} Of 2026`;
       }
+      const rawType = cat.type
+        ? cat.type.toLowerCase().replace(/\s+/g, "").replace(/contentcreator$/i, "contentcreators")
+        : (category || "cars");
       return {
         label: formattedTitle,
-        path: `/ranking/${cat.type ? cat.type.toLowerCase().replace(/\s+/g, "") : (category || "cars")}/${cat.slug}`,
+        path: `/ranking/${rawType}/${cat.slug}`,
         slug: cat.slug,
       };
     })
   ];
 
-  const handleNominateSubmit = (e) => {
+  const handleNominateSubmit = async (e) => {
     e.preventDefault();
     if (!nomineeName.trim()) return;
+    try {
+      await fetch("/api/rankings/nominate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          categoryType: category || "Content Creator",
+          categorySlug: currentSlug || "",
+          nomineeName: nomineeName.trim(),
+          reason: nomineeReason.trim(),
+        }),
+      });
+    } catch (err) {
+      console.error("Nomination submit error:", err);
+    }
     setSubmitted(true);
     setTimeout(() => {
       setShowNominateModal(false);

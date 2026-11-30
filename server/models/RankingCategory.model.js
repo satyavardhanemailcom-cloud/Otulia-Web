@@ -60,6 +60,10 @@ const rankingCategorySchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
+    includeDemoVotes: {
+        type: Boolean,
+        default: false
+    },
     showInPopularLinks: {
         type: Boolean,
         default: true

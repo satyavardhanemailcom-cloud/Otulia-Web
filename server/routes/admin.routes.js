@@ -577,6 +577,7 @@ router.get("/ranking-categories", authMiddleware, adminCheck, async (req, res) =
                 votingPeriodEnd: c.votingPeriodEnd ? c.votingPeriodEnd.toISOString().split('T')[0] : '',
                 nomineeLimit: c.nomineeLimit || 10,
                 allowMultipleVotes: c.allowMultipleVotes !== undefined ? c.allowMultipleVotes : true,
+                includeDemoVotes: Boolean(c.includeDemoVotes),
                 showInPopularLinks: c.showInPopularLinks !== undefined ? c.showInPopularLinks : true,
                 displayOrder: c.displayOrder || 1,
                 featuredCategory: c.featuredCategory !== undefined ? c.featuredCategory : true,
@@ -602,7 +603,7 @@ router.post("/ranking-categories", authMiddleware, adminCheck, async (req, res) 
         const {
             title, slug, type, targetType, shortDescription, detailedDescription,
             categoryImage, bannerImage, icon, votingPeriodStart, votingPeriodEnd,
-            nomineeLimit, allowMultipleVotes, showInPopularLinks, displayOrder,
+            nomineeLimit, allowMultipleVotes, includeDemoVotes, showInPopularLinks, displayOrder,
             featuredCategory, categoryColor, status, nominees
         } = req.body;
 
@@ -634,6 +635,7 @@ router.post("/ranking-categories", authMiddleware, adminCheck, async (req, res) 
             votingPeriodEnd,
             nomineeLimit: nomineeLimit || 10,
             allowMultipleVotes: allowMultipleVotes !== undefined ? allowMultipleVotes : true,
+            includeDemoVotes: Boolean(includeDemoVotes),
             showInPopularLinks: showInPopularLinks !== undefined ? showInPopularLinks : true,
             displayOrder: displayOrder || 1,
             featuredCategory: featuredCategory !== undefined ? featuredCategory : true,
@@ -707,7 +709,7 @@ router.put("/ranking-categories/:id", authMiddleware, adminCheck, async (req, re
         const {
             title, slug, type, targetType, shortDescription, detailedDescription,
             categoryImage, bannerImage, icon, votingPeriodStart, votingPeriodEnd,
-            nomineeLimit, allowMultipleVotes, showInPopularLinks, displayOrder,
+            nomineeLimit, allowMultipleVotes, includeDemoVotes, showInPopularLinks, displayOrder,
             featuredCategory, categoryColor, status, nominees
         } = req.body;
 
@@ -739,6 +741,9 @@ router.put("/ranking-categories/:id", authMiddleware, adminCheck, async (req, re
         category.votingPeriodEnd = votingPeriodEnd;
         category.nomineeLimit = nomineeLimit;
         category.allowMultipleVotes = allowMultipleVotes;
+        if (includeDemoVotes !== undefined) {
+            category.includeDemoVotes = Boolean(includeDemoVotes);
+        }
         category.showInPopularLinks = showInPopularLinks;
         category.displayOrder = displayOrder;
         category.featuredCategory = featuredCategory;
@@ -813,6 +818,33 @@ router.put("/ranking-categories/:id", authMiddleware, adminCheck, async (req, re
     } catch (err) {
         console.error("UPDATE ranking-category error:", err);
         res.status(500).json({ error: "UPDATE_CATEGORY_FAILED", message: err.message });
+    }
+});
+
+/**
+ * RESET DEMO / PROMO VOTES (fakeVotes = 0) FOR A CATEGORY BEFORE PUBLIC LAUNCH
+ */
+router.post("/ranking-categories/:id/reset-demo-votes", authMiddleware, adminCheck, async (req, res) => {
+    try {
+        const category = await RankingCategory.findById(req.params.id);
+        if (!category) return res.status(404).json({ error: "CATEGORY_NOT_FOUND" });
+
+        const { Model } = getNomineeModelConfig(category.type);
+        const result = await Model.updateMany(
+            { category: category._id },
+            { $set: { fakeVotes: 0 } }
+        );
+        category.includeDemoVotes = false;
+        await category.save();
+
+        res.json({
+            success: true,
+            modifiedCount: result.modifiedCount || 0,
+            includeDemoVotes: false
+        });
+    } catch (err) {
+        console.error("RESET demo votes error:", err);
+        res.status(500).json({ error: "RESET_DEMO_VOTES_FAILED" });
     }
 });
 

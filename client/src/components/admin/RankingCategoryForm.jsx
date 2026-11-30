@@ -1091,7 +1091,7 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                             </div>
 
                             <div>
-                                <label className="block text-[13px] text-[#A1A1AA] mb-2 font-medium">Enter Fake Votes</label>
+                                <label className="block text-[13px] text-[#A1A1AA] mb-2 font-medium">Demo / Promo Votes (Internal Testing)</label>
                                 <input 
                                     type="number"
                                     min="0"
