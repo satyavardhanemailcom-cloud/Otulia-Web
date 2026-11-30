@@ -19,6 +19,8 @@ import {
   FaBed,
   FaBath,
   FaExternalLinkAlt,
+  FaShareAlt,
+  FaCheck,
 } from "react-icons/fa";
 import { FiMapPin } from "react-icons/fi";
 import { LuTimerReset } from "react-icons/lu";
@@ -40,6 +42,54 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
     limitReached: false,
   });
   const [liveSocialStats, setLiveSocialStats] = useState({});
+  const [highlightedNomineeId, setHighlightedNomineeId] = useState(null);
+  const [copiedShareId, setCopiedShareId] = useState(null);
+
+  const toNomineeSlug = (name = "") =>
+    name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const target = (params.get("nominee") || "").toLowerCase().trim();
+    if (!target) return;
+
+    const list = Array.isArray(cars) ? cars : data ? [data] : [];
+    const match = list.find(
+      (item) =>
+        item &&
+        ((item._id && item._id.toString().toLowerCase() === target) ||
+          toNomineeSlug(item.name) === target)
+    );
+    if (!match) return;
+
+    setHighlightedNomineeId(match._id);
+    const timer = setTimeout(() => {
+      const el = document.getElementById(match._id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 250);
+    const clearHighlight = setTimeout(() => setHighlightedNomineeId(null), 4500);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(clearHighlight);
+    };
+  }, [cars, data]);
+
+  const handleShareNominee = (e, item) => {
+    e.stopPropagation();
+    const slug = toNomineeSlug(item.name) || item._id;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?nominee=${encodeURIComponent(slug)}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).catch(() => {});
+    }
+    setCopiedShareId(item._id);
+    setTimeout(() => setCopiedShareId(null), 2000);
+  };
 
   useEffect(() => {
     const list = Array.isArray(cars) ? cars : data ? [data] : [];
@@ -551,8 +601,16 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
   };
 
   const getCreatorProfilePic = (car) => {
-    const profileImageAtCardSize = (url) =>
-      optimizeCloudinaryUrl(url, 800).replace(/([,/])w_\d+(?=[,/])/g, "$1w_800");
+    const profileImageAtCardSize = (url) => {
+      const optimized = optimizeCloudinaryUrl(url, 800).replace(/([,/])w_\d+(?=[,/])/g, "$1w_800");
+      if (
+        typeof optimized === "string" &&
+        (optimized.includes("yt3.googleusercontent.com") || optimized.includes("yt3.ggpht.com"))
+      ) {
+        return `/api/rankings/avatar?url=${encodeURIComponent(optimized)}`;
+      }
+      return optimized;
+    };
     const candidate =
       car.profilePic ||
       car.profilePicture ||
@@ -1509,6 +1567,25 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
                         </span>
                       </div>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleShareNominee(e, car)}
+                      className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg border border-zinc-800 bg-zinc-950/80 hover:border-[#D6A125]/60 text-[11px] font-semibold text-zinc-300 hover:text-[#D6A125] transition cursor-pointer"
+                      title="Copy direct ranking link for this creator"
+                    >
+                      {copiedShareId === car._id ? (
+                        <>
+                          <FaCheck className="text-emerald-400 text-[10px]" />
+                          <span className="text-emerald-400">Link Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <FaShareAlt className="text-[10px]" />
+                          <span>Share Rank</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1518,12 +1595,17 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
         if (car.isContentCreator) {
           const stats = getCreatorStats(car);
           const profilePicUrl = getCreatorProfilePic(car);
+          const isHighlighted = highlightedNomineeId === car._id;
 
           return (
             <div
               key={car._id}
               id={car._id}
-              className="flex flex-col md:flex-row items-start md:items-center gap-0 md:gap-4 w-full max-w-[1592px] mx-auto h-auto md:h-[310px] rounded-[12px] md:rounded-none border border-zinc-800 md:border-0 bg-black md:bg-transparent overflow-hidden md:overflow-visible shadow-sm hover:shadow-md transition duration-300"
+              className={`flex flex-col md:flex-row items-start md:items-center gap-0 md:gap-4 w-full max-w-[1592px] mx-auto h-auto md:h-[310px] rounded-[12px] md:rounded-none border ${
+                isHighlighted
+                  ? "border-[#D6A125] ring-2 ring-[#D6A125]/70 rounded-[12px]"
+                  : "border-zinc-800 md:border-0"
+              } bg-black md:bg-transparent overflow-hidden md:overflow-visible shadow-sm hover:shadow-md transition duration-300`}
             >
               {/* IMAGES (Appears on the left) */}
               <div className="relative shrink-0 w-full md:w-[320px] lg:w-[430px] h-[200px] md:h-[310px] my-auto bg-zinc-950 rounded-none md:rounded-[12px] border-0 overflow-hidden shadow-none md:shadow-sm md:hover:shadow-md transition duration-300">
@@ -1532,6 +1614,15 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
                   alt={car.name}
                   loading="eager"
                   decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      car.name || "Creator"
+                    )}&background=18181b&color=D6A125&size=256&bold=true`;
+                    if (e.currentTarget.src !== fallback) {
+                      e.currentTarget.src = fallback;
+                    }
+                  }}
                   className="absolute left-1/2 top-1/2 h-[160px] w-[160px] -translate-x-1/2 -translate-y-1/2 rounded-full object-cover transition-opacity duration-300 md:h-[210px] md:w-[210px]"
                 />
 
@@ -1768,6 +1859,25 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
                         </span>
                       </div>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleShareNominee(e, car)}
+                      className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg border border-zinc-800 bg-zinc-950/80 hover:border-[#D6A125]/60 text-[11px] font-semibold text-zinc-300 hover:text-[#D6A125] transition cursor-pointer"
+                      title="Copy direct ranking link for this creator"
+                    >
+                      {copiedShareId === car._id ? (
+                        <>
+                          <FaCheck className="text-emerald-400 text-[10px]" />
+                          <span className="text-emerald-400">Link Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <FaShareAlt className="text-[10px]" />
+                          <span>Share Rank</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               </div>

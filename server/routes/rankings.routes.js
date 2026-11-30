@@ -15,6 +15,8 @@ const AssetNominee = require("../models/AssetNominee.model");
 const DealerNominee = require("../models/DealerNominee.model");
 const VoteLog = require("../models/VoteLog.model");
 const Comment = require("../models/Comment.model");
+const RankingNomination = require("../models/RankingNomination.model");
+const { CREATOR_STATS_LOOKUP } = require("../data/contentCreatorsData");
 
 const nomineeModelMap = {
     'CarNominee': CarNominee,
@@ -135,6 +137,71 @@ router.get("/search", async (req, res) => {
  * GET ACCURATE SOCIAL MEDIA FOLLOWER STATS (LIVE REAL-TIME FETCH & CACHED)
  */
 const socialStatsCache = new Map();
+const avatarCache = new Map();
+
+/**
+ * CACHED AVATAR PROXY FOR YOUTUBE (yt3.googleusercontent.com / yt3.ggpht.com)
+ * Prevents browser Referer blocks and 429 rate-limit bursts when loading 10+ creator avatars.
+ */
+router.get("/avatar", async (req, res) => {
+    try {
+        const rawUrl = req.query.url;
+        if (!rawUrl || typeof rawUrl !== "string") {
+            return res.status(400).send("Missing url");
+        }
+
+        let parsed;
+        try {
+            parsed = new URL(rawUrl);
+        } catch {
+            return res.status(400).send("Invalid url");
+        }
+
+        const allowedHosts = new Set(["yt3.googleusercontent.com", "yt3.ggpht.com"]);
+        if (!allowedHosts.has(parsed.hostname)) {
+            return res.status(403).send("Host not allowed");
+        }
+
+        const cached = avatarCache.get(rawUrl);
+        if (cached && Date.now() - cached.timestamp < 86_400_000) {
+            res.setHeader("Content-Type", cached.contentType);
+            res.setHeader("Cache-Control", "public, max-age=86400");
+            return res.send(cached.buffer);
+        }
+
+        const delays = [0, 350, 800, 1400];
+        let lastStatus = 502;
+        for (const delay of delays) {
+            if (delay > 0) {
+                await new Promise((r) => setTimeout(r, delay + Math.floor(Math.random() * 150)));
+            }
+            const upstream = await fetch(rawUrl, {
+                headers: {
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                    Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+                },
+            });
+            lastStatus = upstream.status;
+            if (upstream.ok) {
+                const contentType = upstream.headers.get("content-type") || "image/jpeg";
+                const arrayBuf = await upstream.arrayBuffer();
+                const buffer = Buffer.from(arrayBuf);
+                avatarCache.set(rawUrl, { buffer, contentType, timestamp: Date.now() });
+                res.setHeader("Content-Type", contentType);
+                res.setHeader("Cache-Control", "public, max-age=86400");
+                return res.send(buffer);
+            }
+            if (upstream.status !== 429 && upstream.status < 500) {
+                break;
+            }
+        }
+
+        return res.status(lastStatus).send("Upstream avatar unavailable");
+    } catch (err) {
+        console.error("GET /avatar error:", err);
+        return res.status(502).send("Avatar fetch failed");
+    }
+});
 
 function parseFollowerNumber(val) {
     if (!val || val === "—") return 0;
@@ -240,6 +307,7 @@ async function fetchYouTubeFollowers(urlOrHandle) {
 }
 
 const VERIFIED_CREATOR_STATS = {
+    ...CREATOR_STATS_LOOKUP,
     "supercar blondie": { youtube: "22.2M", instagram: "17.5M", twitter: "75.8K", tiktok: "19.2M", total: "59.0M+", raw: { youtube: 22250000, instagram: 17575000, twitter: 75820, tiktok: 19200000, total: 59100820 } },
     "supercarblondie": { youtube: "22.2M", instagram: "17.5M", twitter: "75.8K", tiktok: "19.2M", total: "59.0M+", raw: { youtube: 22250000, instagram: 17575000, twitter: 75820, tiktok: 19200000, total: 59100820 } },
     "gmk": { youtube: "2.85M", instagram: "4.1M", twitter: "—", tiktok: "1.2M", total: "8.15M+", raw: { youtube: 2850000, instagram: 4120000, twitter: 0, tiktok: 1200000, total: 8170000 } },
@@ -516,14 +584,20 @@ router.get("/category/:slug", async (req, res) => {
             ? (category.assetNominees || [])
             : (category.dealerNominees || []);
             
-        // Sort nominees by total votes (real + fake) descending
-        const sortedNominees = [...nominees].sort((a, b) => ((b.votes || 0) + (b.fakeVotes || 0)) - ((a.votes || 0) + (a.fakeVotes || 0)));
+        const includeDemo = Boolean(category.includeDemoVotes);
+
+        // Sort nominees by public vote count descending (genuine votes by default; demo votes only if enabled)
+        const sortedNominees = [...nominees].sort((a, b) => {
+            const bVotes = (b.votes || 0) + (includeDemo ? (b.fakeVotes || 0) : 0);
+            const aVotes = (a.votes || 0) + (includeDemo ? (a.fakeVotes || 0) : 0);
+            return bVotes - aVotes;
+        });
         
         // Map ranks
         const rankedNominees = sortedNominees.map((n, index) => {
             const realVotes = n.votes || 0;
             const fakeVotes = n.fakeVotes || 0;
-            const totalVotes = realVotes + fakeVotes;
+            const totalVotes = includeDemo ? (realVotes + fakeVotes) : realVotes;
             const keyDetails = n.keyDetails || {};
             const resolved = resolveCreatorFollowers(n);
 
@@ -600,6 +674,7 @@ router.get("/category/:slug", async (req, res) => {
             icon: category.icon || '',
             nomineeLimit: category.nomineeLimit || 10,
             allowMultipleVotes: category.allowMultipleVotes !== undefined ? category.allowMultipleVotes : true,
+            includeDemoVotes: Boolean(category.includeDemoVotes),
             featuredCategory: category.featuredCategory !== undefined ? category.featuredCategory : true,
             categoryColor: category.categoryColor || '#6366F1',
             nominees: rankedNominees,
@@ -633,6 +708,34 @@ router.get("/votes-today", authMiddleware, async (req, res) => {
     } catch (err) {
         console.error("GET votes-today error:", err);
         res.status(500).json({ error: "FETCH_VOTES_TODAY_FAILED" });
+    }
+});
+
+/**
+ * SUBMIT A COMMUNITY NOMINATION
+ */
+router.post("/nominate", async (req, res) => {
+    try {
+        const { categoryType, categorySlug, nomineeName, reason } = req.body;
+        if (!nomineeName || !nomineeName.trim()) {
+            return res.status(400).json({ error: "NOMINEE_NAME_REQUIRED" });
+        }
+
+        const nomination = await RankingNomination.create({
+            categoryType: (categoryType || "Content Creator").trim(),
+            categorySlug: (categorySlug || "").trim(),
+            nomineeName: nomineeName.trim(),
+            reason: (reason || "").trim(),
+        });
+
+        res.status(201).json({
+            success: true,
+            nominationId: nomination._id,
+            message: "Nomination submitted for review",
+        });
+    } catch (err) {
+        console.error("POST nominate error:", err);
+        res.status(500).json({ error: "NOMINATION_FAILED" });
     }
 });
 
@@ -697,7 +800,9 @@ router.post("/vote", authMiddleware, async (req, res) => {
         });
 
         const newVotesToday = votesCastToday + 1;
-        const totalNomineeVotes = (nominee.votes || 0) + (nominee.fakeVotes || 0);
+        const totalNomineeVotes = category.includeDemoVotes
+            ? (nominee.votes || 0) + (nominee.fakeVotes || 0)
+            : (nominee.votes || 0);
 
         res.json({ 
             success: true, 

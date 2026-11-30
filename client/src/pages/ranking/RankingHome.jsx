@@ -698,9 +698,23 @@ function RankingHome() {
   const headerData = getMappedHeaderData();
   const cardsData = getMappedCardsData();
 
-  const handleNominateSubmit = (e) => {
+  const handleNominateSubmit = async (e) => {
     e.preventDefault();
     if (!nomineeName.trim()) return;
+    try {
+      await fetch("/api/rankings/nominate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          categoryType: category || "Content Creator",
+          categorySlug: activeSlug || "",
+          nomineeName: nomineeName.trim(),
+          reason: nomineeReason.trim(),
+        }),
+      });
+    } catch (err) {
+      console.error("Nomination submit error:", err);
+    }
     setSubmitted(true);
     setTimeout(() => {
       setShowNominateModal(false);
