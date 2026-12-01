@@ -11,6 +11,7 @@ const EstateAsset = require("./models/EstateAsset.model.js");
 const BikeAsset = require("./models/BikeAsset.model.js");
 const YachtAsset = require("./models/YachtAsset.model.js");
 const RankingCategory = require("./models/RankingCategory.model.js");
+require("./models/ContentCreatorNominee.model.js");
 const User = require("./models/User.model.js");
 const Listing = require("./models/Listing.model.js");
 
@@ -73,6 +74,7 @@ const LEGACY_301 = [
   [/^\/blog$/, "/blogs"],
   [/^\/(shop-1|search|category\/all-products)$/, "/shop"],
   [/^\/category$/, "/category/cars"],
+  [/^\/ranking\/content-creators(\/.*)?$/, (m) => `/ranking/contentcreators${m[1] || ""}`],
   [/^\/product-page\/([^/]+)$/, (m) => WIX_PRODUCT_301.get(m[1])],
 ];
 
@@ -371,6 +373,138 @@ app.get(/^\/asset\/(car|estate|bike|yacht)\/([^/]+)\/?$/i, async (req, res, next
   }
 });
 
+const nomineeSlugify = (name) => String(name || "").toLowerCase().trim()
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+const getNomineeSocialUrls = (nominee) => [
+  nominee?.youtube,
+  nominee?.instagram,
+  nominee?.twitter,
+  nominee?.tiktok,
+].map(publicUrl).filter(Boolean);
+
+// Render individual nominee profile into initial HTML for Google Search & social crawlers.
+app.get(/^\/ranking\/([^/]+)\/([^/]+)\/([^/]+)\/?$/i, async (req, res) => {
+  try {
+    const [, categoryParam, slugParam, nomineeParam] = req.path.match(/^\/ranking\/([^/]+)\/([^/]+)\/([^/]+)\/?$/i);
+    const slug = decodeURIComponent(slugParam).toLowerCase();
+    const targetNomineeSlug = decodeURIComponent(nomineeParam).toLowerCase();
+    const category = await RankingCategory.findOne({ slug, status: "Active" })
+      .populate("assetNominees")
+      .populate("dealerNominees");
+
+    if (!category) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      return res.status(404).type("html").send("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>Ranking not found | Otulia</title></head><body><main><h1>Ranking not found</h1><a href=\"/ranking\">Browse Otulia rankings</a></main></body></html>");
+    }
+
+    const categoryType = String(category.type || "");
+    const categorySlug = String(category.slug || slug);
+    const categoryPath = categoryType.toLowerCase().replace(/\s+/g, "").replace(/contentcreator/i, "contentcreators");
+    const nominees = category.targetType === "Assets" ? category.assetNominees : category.dealerNominees;
+    const sorted = [...(Array.isArray(nominees) ? nominees : [])]
+      .filter(Boolean)
+      .sort((a, b) => ((b.votes || 0) + (b.fakeVotes || 0)) - ((a.votes || 0) + (a.fakeVotes || 0)));
+
+    const matchIndex = sorted.findIndex((n) => nomineeSlugify(n.name) === targetNomineeSlug || String(n._id).toLowerCase() === targetNomineeSlug);
+    if (matchIndex === -1) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      return res.status(404).type("html").send("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>Nominee not found | Otulia</title></head><body><main><h1>Nominee not found</h1><a href=\"/ranking/" + htmlEscape(categoryPath) + "/" + htmlEscape(categorySlug) + "\">Back to category</a></main></body></html>");
+    }
+
+    const nominee = sorted[matchIndex];
+    const rank = matchIndex + 1;
+    const cleanNomineeSlug = nomineeSlugify(nominee.name) || String(nominee._id);
+    const canonical = `https://otulia.com/ranking/${categoryPath}/${encodeURIComponent(categorySlug)}/${encodeURIComponent(cleanNomineeSlug)}`;
+    if (categoryParam.toLowerCase() !== categoryPath || targetNomineeSlug !== cleanNomineeSlug) {
+      return res.redirect(301, `/ranking/${categoryPath}/${encodeURIComponent(categorySlug)}/${encodeURIComponent(cleanNomineeSlug)}`);
+    }
+
+    const categoryTitle = String(category.title || "Otulia Ranking");
+    const nomineeName = String(nominee.name || "Nominee");
+    const title = `${nomineeName} — ${categoryTitle.replace(/^otulia\s+/i, "")} | Otulia`;
+    const kd = nominee.keyDetails || {};
+    const statsSummary = [
+      kd.subscribers ? `${kd.subscribers} YouTube subscribers` : "",
+      kd.instagramFollowers && kd.instagramFollowers !== "—" ? `${kd.instagramFollowers} Instagram followers` : "",
+      kd.location ? `Based in ${kd.location}` : "",
+    ].filter(Boolean).join(". ");
+    const description = String(
+      `${nomineeName} (#${rank} nominee in ${categoryTitle}). ${nominee.description || nominee.detail || ""} ${statsSummary}`.trim()
+    ).replace(/\s+/g, " ").slice(0, 300);
+
+    const socialImage = publicUrl(nominee.image || nominee.profilePic || nominee.avatar || category.bannerImage || category.categoryImage) || "https://otulia.com/images/exclusive_club_bg.jpg";
+    const indexPath = path.join(distPath, "index.html");
+    let html = await fs.promises.readFile(indexPath, "utf8");
+    html = html.replace(/<title data-static-head>[^<]*<\/title>/i, `<title data-static-head>${htmlEscape(title)}</title>`);
+    html = html.replace(/<meta\s+(?:data-static-head\s+)?name="description"\s+content="[^"]*"\s*\/>/i, `<meta data-static-head name="description" content="${htmlEscape(description)}" />`);
+    html = html.replace(/<link\s+rel="canonical"[^>]*>/i, "");
+    const nomineeMeta = {
+      'property="og:type"': "profile",
+      'property="og:title"': title,
+      'property="og:description"': description,
+      'property="og:url"': canonical,
+      'property="og:image"': socialImage,
+      'property="og:image:alt"': nomineeName,
+      'name="twitter:title"': title,
+      'name="twitter:description"': description,
+      'name="twitter:image"': socialImage,
+      'name="twitter:image:alt"': nomineeName,
+    };
+    for (const [selector, value] of Object.entries(nomineeMeta)) {
+      const pattern = new RegExp(`<meta\\s+(?:data-static-head\\s+)?${selector}\\s+content="[^"]*"\\s*\\/>`, "i");
+      const replacement = `<meta data-static-head ${selector} content="${htmlEscape(value)}" />`;
+      if (pattern.test(html)) html = html.replace(pattern, replacement);
+      else html = html.replace("</head>", `${replacement}\n  </head>`);
+    }
+    html = html.replace("</head>", `<link data-static-head rel="canonical" href="${htmlEscape(canonical)}" />\n  </head>`);
+
+    const sameAs = getNomineeSocialUrls(nominee);
+    const socialLinksHtml = sameAs.map((u) => `<li><a href="${htmlEscape(u)}" rel="noopener noreferrer">${htmlEscape(u)}</a></li>`).join("");
+    const detailsHtml = Object.entries(kd)
+      .filter(([, value]) => ["string", "number"].includes(typeof value) && String(value).trim() && String(value).trim() !== "—")
+      .map(([key, value]) => `<li><strong>${htmlEscape(key.replace(/([A-Z])/g, " $1"))}:</strong> ${htmlEscape(value)}</li>`)
+      .join("");
+    const renderedContent = `<main style="font-family:Arial,sans-serif;max-width:900px;margin:32px auto;padding:0 20px"><p><a href="/ranking/${htmlEscape(categoryPath)}/${htmlEscape(categorySlug)}">${htmlEscape(categoryTitle)}</a></p><h1>${htmlEscape(nomineeName)}</h1><p>Rank #${rank} Nominee</p>${socialImage ? `<img src="${htmlEscape(socialImage)}" alt="${htmlEscape(nomineeName)}" style="max-width:240px;height:auto">` : ""}<p>${htmlEscape(nominee.description || nominee.detail || "")}</p>${detailsHtml ? `<ul>${detailsHtml}</ul>` : ""}${socialLinksHtml ? `<h2>Official Channels</h2><ul>${socialLinksHtml}</ul>` : ""}</main>`;
+    html = html.replace(/<noscript>[\s\S]*?<\/noscript>/i, "");
+    html = html.replace('<div id="root"></div>', `<div id="root"><div data-seo-fallback>${renderedContent}</div></div>`);
+
+    const isCreatorCategory = /content\s*creator/i.test(categoryType);
+    const personSchema = {
+      "@context": "https://schema.org",
+      "@type": isCreatorCategory ? "Person" : "Thing",
+      name: nomineeName,
+      url: canonical,
+      ...(socialImage ? { image: socialImage } : {}),
+      ...(nominee.description || nominee.detail ? { description: nominee.description || nominee.detail } : {}),
+      ...(sameAs.length ? { sameAs } : {}),
+      ...(kd.category ? { knowsAbout: kd.category } : {}),
+    };
+    const breadcrumbSchema = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://otulia.com/" },
+        { "@type": "ListItem", position: 2, name: "Rankings", item: "https://otulia.com/ranking" },
+        { "@type": "ListItem", position: 3, name: categoryTitle, item: `https://otulia.com/ranking/${categoryPath}/${encodeURIComponent(categorySlug)}` },
+        { "@type": "ListItem", position: 4, name: nomineeName, item: canonical },
+      ],
+    };
+    html = html.replace("</head>", `<script type="application/ld+json">${jsonForHtml(personSchema)}</script>\n<script type="application/ld+json">${jsonForHtml(breadcrumbSchema)}</script>\n  </head>`);
+
+    res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300");
+    return res.type("html").send(html);
+  } catch (error) {
+    console.error("Nominee SEO HTML error:", error);
+    const spaIndexPath = path.join(distPath, "index.html");
+    if (fs.existsSync(spaIndexPath)) {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      return res.status(200).sendFile(spaIndexPath);
+    }
+    return res.status(503).type("html").send("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\"><title>Nominee temporarily unavailable | Otulia</title></head><body><h1>Nominee temporarily unavailable</h1></body></html>");
+  }
+});
+
 // Render ranking content into the initial HTML so crawlers and link-preview
 // clients can read the entries without executing the React application.
 app.get(/^\/ranking\/([^/]+)\/([^/]+)\/?$/i, async (req, res) => {
@@ -398,19 +532,24 @@ app.get(/^\/ranking\/([^/]+)\/([^/]+)\/?$/i, async (req, res) => {
     const rankedNominees = [...(Array.isArray(nominees) ? nominees : [])]
       .filter(Boolean)
       .sort((a, b) => ((b.votes || 0) + (b.fakeVotes || 0)) - ((a.votes || 0) + (a.fakeVotes || 0)))
-      .map((nominee, index) => ({
-        name: String(nominee.name || "Nominee"),
-        image: nominee.image || nominee.profilePic || nominee.avatar || "",
-        description: nominee.description || nominee.detail || "",
-        brand: nominee.brand || "",
-        model: nominee.model || "",
-        listingLink: nominee.listingLink || "",
-        keyDetails: nominee.keyDetails || {},
-        rank: index + 1,
-      }));
+      .map((nominee, index) => {
+        const nSlug = nomineeSlugify(nominee.name) || String(nominee._id);
+        return {
+          name: String(nominee.name || "Nominee"),
+          image: nominee.image || nominee.profilePic || nominee.avatar || "",
+          description: nominee.description || nominee.detail || "",
+          brand: nominee.brand || "",
+          model: nominee.model || "",
+          listingLink: nominee.listingLink || "",
+          profileUrl: `https://otulia.com/ranking/${categoryPath}/${encodeURIComponent(categorySlug)}/${encodeURIComponent(nSlug)}`,
+          sameAs: getNomineeSocialUrls(nominee),
+          keyDetails: nominee.keyDetails || {},
+          rank: index + 1,
+        };
+      });
 
     const categoryTitle = String(category.title || "Otulia Ranking");
-    const title = `${categoryTitle} | Otulia Rankings`;
+    const title = /\botulia\b/i.test(categoryTitle) ? `${categoryTitle} | Rankings` : `${categoryTitle} | Otulia Rankings`;
     const description = String(category.shortDescription || category.detailedDescription || `Explore Otulia's ${categoryTitle.toLowerCase()} and see how they rank.`)
       .replace(/\s+/g, " ").trim().slice(0, 300);
     const socialImage = publicUrl(category.bannerImage || category.categoryImage || rankedNominees.find((nominee) => nominee.image)?.image) || "https://otulia.com/images/exclusive_club_bg.jpg";
@@ -440,7 +579,7 @@ app.get(/^\/ranking\/([^/]+)\/([^/]+)\/?$/i, async (req, res) => {
     html = html.replace("</head>", `<link data-static-head rel="canonical" href="${htmlEscape(canonical)}" />\n  </head>`);
 
     const entries = rankedNominees.map((nominee) => {
-      const name = [nominee.brand, nominee.model].filter((part) => part && !nominee.name.toLowerCase().includes(part.toLowerCase())).join(" ");
+      const name = [nominee.brand, nominee.model].filter((part) => typeof part === "string" && part.trim() && !nominee.name.toLowerCase().includes(part.toLowerCase())).join(" ");
       const displayName = name ? `${nominee.name} (${name})` : nominee.name;
       const imageUrl = publicUrl(nominee.image);
       const image = imageUrl ? `<img src="${htmlEscape(imageUrl)}" alt="${htmlEscape(displayName)}" style="max-width:240px;height:auto">` : "";
@@ -450,12 +589,27 @@ app.get(/^\/ranking\/([^/]+)\/([^/]+)\/?$/i, async (req, res) => {
         .join("");
       const link = /^https?:\/\//i.test(nominee.listingLink) || nominee.listingLink.startsWith("/")
         ? `<p><a href="${htmlEscape(nominee.listingLink.startsWith("/") ? new URL(nominee.listingLink, "https://otulia.com").toString() : nominee.listingLink)}">View listing</a></p>`
+        : `<p><a href="${htmlEscape(nominee.profileUrl)}">View ${htmlEscape(nominee.name)} profile</a></p>`;
+      const socialHtml = nominee.sameAs.length
+        ? `<p>${nominee.sameAs.map((u) => `<a href="${htmlEscape(u)}" rel="noopener noreferrer">${htmlEscape(u)}</a>`).join(" | ")}</p>`
         : "";
-      return `<article><h2>${nominee.rank}. ${htmlEscape(displayName)}</h2>${image}${nominee.description ? `<p>${htmlEscape(nominee.description)}</p>` : ""}${details ? `<ul>${details}</ul>` : ""}${link}</article>`;
+      return `<article><h2>${nominee.rank}. <a href="${htmlEscape(nominee.profileUrl)}">${htmlEscape(displayName)}</a></h2>${image}${nominee.description ? `<p>${htmlEscape(nominee.description)}</p>` : ""}${details ? `<ul>${details}</ul>` : ""}${socialHtml}${link}</article>`;
     }).join("");
     const renderedContent = `<main style="font-family:Arial,sans-serif;max-width:900px;margin:32px auto;padding:0 20px"><h1>${htmlEscape(categoryTitle)}</h1><p>${htmlEscape(description)}</p>${entries || "<p>No ranked entries are currently available.</p>"}<p><a href="/ranking">Browse all Otulia rankings</a></p></main>`;
     html = html.replace(/<noscript>[\s\S]*?<\/noscript>/i, "");
     html = html.replace('<div id="root"></div>', `<div id="root"><div data-seo-fallback>${renderedContent}</div></div>`);
+
+    const isCreatorCategory = /content\s*creator/i.test(categoryType);
+    const breadcrumbSchema = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://otulia.com/" },
+        { "@type": "ListItem", position: 2, name: "Rankings", item: `https://otulia.com/ranking/${categoryPath}` },
+        { "@type": "ListItem", position: 3, name: categoryTitle, item: canonical },
+      ],
+    };
+    html = html.replace("</head>", `<script type="application/ld+json">${jsonForHtml(breadcrumbSchema)}</script>\n  </head>`);
 
     if (rankedNominees.length) {
       const itemList = {
@@ -470,9 +624,23 @@ app.get(/^\/ranking\/([^/]+)\/([^/]+)\/?$/i, async (req, res) => {
           "@type": "ListItem",
           position: nominee.rank,
           name: nominee.name,
-          ...(publicUrl(nominee.image) ? { image: publicUrl(nominee.image) } : {}),
-          ...(nominee.description ? { description: nominee.description } : {}),
-          ...(publicUrl(nominee.listingLink) ? { url: publicUrl(nominee.listingLink) } : {}),
+          url: publicUrl(nominee.listingLink) || nominee.profileUrl,
+          ...(isCreatorCategory
+            ? {
+                item: {
+                  "@type": "Person",
+                  name: nominee.name,
+                  url: nominee.profileUrl,
+                  ...(publicUrl(nominee.image) ? { image: publicUrl(nominee.image) } : {}),
+                  ...(nominee.description ? { description: nominee.description } : {}),
+                  ...(nominee.sameAs.length ? { sameAs: nominee.sameAs } : {}),
+                  ...(nominee.keyDetails?.category ? { knowsAbout: nominee.keyDetails.category } : {}),
+                },
+              }
+            : {
+                ...(publicUrl(nominee.image) ? { image: publicUrl(nominee.image) } : {}),
+                ...(nominee.description ? { description: nominee.description } : {}),
+              }),
         })),
       };
       html = html.replace("</head>", `<script type="application/ld+json">${jsonForHtml(itemList)}</script>\n  </head>`);
@@ -616,7 +784,10 @@ app.get(/^\/(?:$|shop|rent|community|seller|sellwithus|pricing|about|reviews|faq
       title = `${label} for Sale | Otulia`;
       description = `Browse luxury ${label.toLowerCase()} for sale from verified dealers and private sellers on Otulia.`;
     }
-    if (route.startsWith("/ranking")) {
+    if (route === "/ranking/contentcreators") {
+      title = "Content Creator Rankings 2026 | Otulia";
+      description = "Explore Otulia's 2026 Content Creator Rankings across automotive lifestyle, yachts, watches, tech, real estate, private jets, travel, lifestyle, and fashion.";
+    } else if (route.startsWith("/ranking")) {
       title ||= "Luxury Asset Rankings | Otulia";
       description ||= "Explore Otulia rankings of standout luxury cars, real estate, yachts and other assets.";
     }
@@ -640,7 +811,10 @@ app.get(/^\/(?:$|shop|rent|community|seller|sellwithus|pricing|about|reviews|faq
     }
     let extraContent = "";
     if (route.startsWith("/ranking")) {
-      const categories = await RankingCategory.find({ status: "Active" }).select("title slug type shortDescription categoryImage bannerImage").sort({ displayOrder: 1 }).lean();
+      const categoryFilter = route === "/ranking/contentcreators"
+        ? { status: "Active", type: { $in: ["Content Creator", "Content Creators"] } }
+        : { status: "Active" };
+      const categories = await RankingCategory.find(categoryFilter).select("title slug type shortDescription categoryImage bannerImage").sort({ displayOrder: 1 }).lean();
       extraContent = `<section><h2>Explore ranking categories</h2>${categories.map((item) => {
         const category = item.type.toLowerCase().replace(/\s+/g, "").replace(/contentcreator/i, "contentcreators");
         return `<article><h3><a href="/ranking/${encodeURIComponent(category)}/${encodeURIComponent(item.slug)}">${htmlEscape(item.title)}</a></h3><p>${htmlEscape(item.shortDescription || "Explore this Otulia ranking.")}</p></article>`;
@@ -951,7 +1125,7 @@ const isClientRoute = (requestPath) =>
   /^\/category\/(cars|estates|yachts|bikes)$/.test(requestPath) ||
   /^\/asset\/(car|estate|bike|yacht)\/[^/]+$/.test(requestPath) ||
   /^\/journal\/[^/]+$/.test(requestPath) ||
-  /^\/ranking\/[^/]+(?:\/[^/]+)?$/.test(requestPath) ||
+  /^\/ranking\/[^/]+(?:\/[^/]+){0,2}$/.test(requestPath) ||
   /^\/dealer\/[^/]+$/.test(requestPath);
 
 app.use((req, res) => {

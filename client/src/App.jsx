@@ -281,6 +281,7 @@ function App() {
           <Route path="/ranking" element={<RankingHome />} />
           <Route path="/ranking/:category" element={<RankingHome />} />
           <Route path="/ranking/:category/:slug" element={<RankingHome />} />
+          <Route path="/ranking/:category/:slug/:nomineeSlug" element={<RankingHome />} />
           <Route element={<JournalLayout />}>
             <Route path="/journal" element={<JournalHome />} />
             <Route path="/journal/:slug" element={<JournalArticlePage />} />

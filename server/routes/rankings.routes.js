@@ -307,28 +307,15 @@ async function fetchYouTubeFollowers(urlOrHandle) {
 }
 
 const VERIFIED_CREATOR_STATS = {
-    ...CREATOR_STATS_LOOKUP,
-    "supercar blondie": { youtube: "22.2M", instagram: "17.5M", twitter: "75.8K", tiktok: "19.2M", total: "59.0M+", raw: { youtube: 22250000, instagram: 17575000, twitter: 75820, tiktok: 19200000, total: 59100820 } },
-    "supercarblondie": { youtube: "22.2M", instagram: "17.5M", twitter: "75.8K", tiktok: "19.2M", total: "59.0M+", raw: { youtube: 22250000, instagram: 17575000, twitter: 75820, tiktok: 19200000, total: 59100820 } },
-    "gmk": { youtube: "2.85M", instagram: "4.1M", twitter: "—", tiktok: "1.2M", total: "8.15M+", raw: { youtube: 2850000, instagram: 4120000, twitter: 0, tiktok: 1200000, total: 8170000 } },
     "mr.benz": { youtube: "1.26M", instagram: "2.2M", twitter: "—", tiktok: "850K", total: "4.31M+", raw: { youtube: 1260000, instagram: 2230000, twitter: 0, tiktok: 850000, total: 4340000 } },
     "mrbenz": { youtube: "1.26M", instagram: "2.2M", twitter: "—", tiktok: "850K", total: "4.31M+", raw: { youtube: 1260000, instagram: 2230000, twitter: 0, tiktok: 850000, total: 4340000 } },
     "daniel mac": { youtube: "3.33M", instagram: "2.8M", twitter: "25K", tiktok: "14.2M", total: "20.35M+", raw: { youtube: 3330000, instagram: 2810000, twitter: 25400, tiktok: 14200000, total: 20365400 } },
     "danielmac": { youtube: "3.33M", instagram: "2.8M", twitter: "25K", tiktok: "14.2M", total: "20.35M+", raw: { youtube: 3330000, instagram: 2810000, twitter: 25400, tiktok: 14200000, total: 20365400 } },
     "itsdanielmac": { youtube: "3.33M", instagram: "2.8M", twitter: "25K", tiktok: "14.2M", total: "20.35M+", raw: { youtube: 3330000, instagram: 2810000, twitter: 25400, tiktok: 14200000, total: 20365400 } },
-    "thestradman": { youtube: "4.56M", instagram: "1.5M", twitter: "55K", tiktok: "1.6M", total: "7.72M+", raw: { youtube: 4560000, instagram: 1520000, twitter: 55200, tiktok: 1600000, total: 7735200 } },
-    "stradman": { youtube: "4.56M", instagram: "1.5M", twitter: "55K", tiktok: "1.6M", total: "7.72M+", raw: { youtube: 4560000, instagram: 1520000, twitter: 55200, tiktok: 1600000, total: 7735200 } },
     "chrisfix": { youtube: "10.3M", instagram: "920K", twitter: "90K", tiktok: "1.8M", total: "13.11M+", raw: { youtube: 10300000, instagram: 922000, twitter: 90500, tiktok: 1800000, total: 13112500 } },
-    "doug demuro": { youtube: "4.88M", instagram: "480K", twitter: "275K", tiktok: "120K", total: "5.75M+", raw: { youtube: 4880000, instagram: 482000, twitter: 275000, tiktok: 120000, total: 5757000 } },
-    "dougdemuro": { youtube: "4.88M", instagram: "480K", twitter: "275K", tiktok: "120K", total: "5.75M+", raw: { youtube: 4880000, instagram: 482000, twitter: 275000, tiktok: 120000, total: 5757000 } },
-    "mat armstrong": { youtube: "4.54M", instagram: "1.4M", twitter: "85K", tiktok: "2.2M", total: "8.22M+", raw: { youtube: 4540000, instagram: 1430000, twitter: 85000, tiktok: 2200000, total: 8255000 } },
-    "matarmstrong": { youtube: "4.54M", instagram: "1.4M", twitter: "85K", tiktok: "2.2M", total: "8.22M+", raw: { youtube: 4540000, instagram: 1430000, twitter: 85000, tiktok: 2200000, total: 8255000 } },
-    "carwow": { youtube: "9.87M", instagram: "1.2M", twitter: "155K", tiktok: "3.5M", total: "14.72M+", raw: { youtube: 9870000, instagram: 1210000, twitter: 155000, tiktok: 3500000, total: 14735000 } },
     "salomondrin": { youtube: "1.6M", instagram: "2.5M", twitter: "190K", tiktok: "1.1M", total: "5.39M+", raw: { youtube: 1610000, instagram: 2530000, twitter: 190500, tiktok: 1100000, total: 5430500 } },
     "dailydrivenexotics": { youtube: "4.24M", instagram: "670K", twitter: "50K", tiktok: "1.2M", total: "6.16M+", raw: { youtube: 4240000, instagram: 672000, twitter: 50800, tiktok: 1200000, total: 6162800 } },
     "dde": { youtube: "4.24M", instagram: "670K", twitter: "50K", tiktok: "1.2M", total: "6.16M+", raw: { youtube: 4240000, instagram: 672000, twitter: 50800, tiktok: 1200000, total: 6162800 } },
-    "shmee150": { youtube: "2.88M", instagram: "1.3M", twitter: "65K", tiktok: "850K", total: "5.10M+", raw: { youtube: 2880000, instagram: 1310000, twitter: 65400, tiktok: 850000, total: 5105400 } },
-    "shmee": { youtube: "2.88M", instagram: "1.3M", twitter: "65K", tiktok: "850K", total: "5.10M+", raw: { youtube: 2880000, instagram: 1310000, twitter: 65400, tiktok: 850000, total: 5105400 } },
     "jay leno": { youtube: "3.99M", instagram: "340K", twitter: "1.1M", tiktok: "520K", total: "5.95M+", raw: { youtube: 3990000, instagram: 342000, twitter: 1100000, tiktok: 520000, total: 5952000 } },
     "jayleno": { youtube: "3.99M", instagram: "340K", twitter: "1.1M", tiktok: "520K", total: "5.95M+", raw: { youtube: 3990000, instagram: 342000, twitter: 1100000, tiktok: 520000, total: 5952000 } },
     "david lee": { youtube: "163K", instagram: "1.1M", twitter: "15K", tiktok: "50K", total: "1.33M+", raw: { youtube: 163000, instagram: 1120000, twitter: 15100, tiktok: 50000, total: 1348100 } },
@@ -338,10 +325,9 @@ const VERIFIED_CREATOR_STATS = {
     "pewdiepie": { youtube: "111M", instagram: "21.6M", twitter: "520K", tiktok: "10M", total: "143.12M+", raw: { youtube: 111000000, instagram: 21600000, twitter: 520000, tiktok: 10000000, total: 143120000 } },
     "andrew tate": { youtube: "2.30M", instagram: "2.4M", twitter: "10.2M", tiktok: "5M", total: "19.9M+", raw: { youtube: 2300000, instagram: 2400000, twitter: 10200000, tiktok: 5000000, total: 19900000 } },
     "tate car reviews": { youtube: "2.30M", instagram: "2.4M", twitter: "10.2M", tiktok: "5M", total: "19.9M+", raw: { youtube: 2300000, instagram: 2400000, twitter: 10200000, tiktok: 5000000, total: 19900000 } },
-    "mkbhd": { youtube: "21.3M", instagram: "4.8M", twitter: "6.2M", tiktok: "2.5M", total: "34.8M+", raw: { youtube: 21300000, instagram: 4820000, twitter: 6200000, tiktok: 2500000, total: 34820000 } },
-    "marques brownlee": { youtube: "21.3M", instagram: "4.8M", twitter: "6.2M", tiktok: "2.5M", total: "34.8M+", raw: { youtube: 21300000, instagram: 4820000, twitter: 6200000, tiktok: 2500000, total: 34820000 } },
     "donut media": { youtube: "8.5M", instagram: "1.9M", twitter: "140K", tiktok: "3.1M", total: "13.64M+", raw: { youtube: 8500000, instagram: 1900000, twitter: 140000, tiktok: 3100000, total: 13640000 } },
-    "donut": { youtube: "8.5M", instagram: "1.9M", twitter: "140K", tiktok: "3.1M", total: "13.64M+", raw: { youtube: 8500000, instagram: 1900000, twitter: 140000, tiktok: 3100000, total: 13640000 } }
+    "donut": { youtube: "8.5M", instagram: "1.9M", twitter: "140K", tiktok: "3.1M", total: "13.64M+", raw: { youtube: 8500000, instagram: 1900000, twitter: 140000, tiktok: 3100000, total: 13640000 } },
+    ...CREATOR_STATS_LOOKUP,
 };
 
 async function fetchLiveSocialStatsForCreator({ creatorId, name, channelName, youtube, instagram, twitter, tiktok }) {

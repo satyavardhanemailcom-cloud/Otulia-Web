@@ -33,7 +33,7 @@ import xIcon from "../../assets/icons/social/x_inverted.svg";
 import estateIcon from "../../assets/icons/estate_icon.png";
 import NomineeComments from "./NomineeComments";
 
-function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
+function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3, nomineeSlug }) {
   const [openSnackbarId, setOpenSnackbarId] = useState(null);
   const [toast, setToast] = useState({
     show: false,
@@ -54,7 +54,7 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const target = (params.get("nominee") || "").toLowerCase().trim();
+    const target = (nomineeSlug || params.get("nominee") || "").toLowerCase().trim();
     if (!target) return;
 
     const list = Array.isArray(cars) ? cars : data ? [data] : [];
@@ -78,12 +78,16 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
       clearTimeout(timer);
       clearTimeout(clearHighlight);
     };
-  }, [cars, data]);
+  }, [cars, data, nomineeSlug]);
 
   const handleShareNominee = (e, item) => {
     e.stopPropagation();
     const slug = toNomineeSlug(item.name) || item._id;
-    const shareUrl = `${window.location.origin}${window.location.pathname}?nominee=${encodeURIComponent(slug)}`;
+    const parts = window.location.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+    const basePath = parts.length >= 3 && parts[0] === "ranking"
+      ? `/${parts.slice(0, 3).join("/")}`
+      : window.location.pathname.replace(/\/+$/, "");
+    const shareUrl = `${window.location.origin}${basePath}/${encodeURIComponent(slug)}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareUrl).catch(() => {});
     }
