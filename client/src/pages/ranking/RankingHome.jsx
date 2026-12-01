@@ -541,9 +541,7 @@ function RankingHome() {
           nominee.description ||
           (isEstate
             ? "An ultra-luxurious premier real estate asset representing exceptional architecture and privacy."
-            : isContentCreator
-              ? ""
-              : "A masterwork of automotive engineering, combining sheer track performance with bespoke luxury."),
+            : ""),
         image:
           nominee.image ||
           nominee.mainImage ||
@@ -910,10 +908,11 @@ function RankingHome() {
                           <h3 className="text-lg sm:text-xl font-bold text-white mb-1.5 sm:mb-2 group-hover:text-[#D48D2A] transition duration-200">
                             {cat.title}
                           </h3>
-                          <p className="text-[13px] sm:text-[14px] text-zinc-400 line-clamp-3 mb-4 sm:mb-6 flex-1 leading-relaxed">
-                            {cat.shortDescription ||
-                              "No description available."}
-                          </p>
+                          {cat.shortDescription?.trim() && (
+                            <p className="text-[13px] sm:text-[14px] text-zinc-400 line-clamp-3 mb-4 sm:mb-6 flex-1 leading-relaxed">
+                              {cat.shortDescription}
+                            </p>
+                          )}
 
                           <div className="flex items-center justify-between border-t border-zinc-850 pt-3.5 sm:pt-4 mt-auto">
                             <div className="text-[12px] sm:text-[13px] text-zinc-400 font-medium">

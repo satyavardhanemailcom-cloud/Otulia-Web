@@ -318,6 +318,32 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
         }));
     };
 
+    const handleBackToNominees = () => {
+        if (editingNomineeIndex !== null && editNomineeData) {
+            const nomineeToSave = { ...editNomineeData };
+            const parts = [];
+
+            if (formData.type === 'Content Creator') {
+                if (nomineeToSave.channelName) parts.push(nomineeToSave.channelName);
+                if (nomineeToSave.keyDetails?.category) parts.push(nomineeToSave.keyDetails.category);
+                nomineeToSave.detail = parts.join(' · ') || 'Content Creator';
+            } else {
+                if (nomineeToSave.brand) parts.push(nomineeToSave.brand);
+                if (nomineeToSave.model) parts.push(nomineeToSave.model);
+                nomineeToSave.detail = parts.join(' · ') || (formData.type === 'Real Estate' ? 'Real Estate Nominee' : 'Nominee');
+            }
+
+            setFormData(prev => {
+                const nominees = [...prev.nominees];
+                nominees[editingNomineeIndex] = nomineeToSave;
+                return { ...prev, nominees };
+            });
+        }
+
+        setEditingNomineeIndex(null);
+        setEditNomineeData(null);
+    };
+
     const uploadToCloudinary = async (blob, target, title, oldUrl) => {
         const uploadData = new FormData();
         uploadData.append('image', blob, `${target}_${Date.now()}.png`);
@@ -1071,7 +1097,14 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
             {/* STEP 2: Detailed Nominee Editor View (Matching Second mockup Image exactly) */}
             {step === 2 && editingNomineeIndex !== null && editNomineeData && (
                 <div className="space-y-6 animate-in fade-in duration-300 text-left">
-                    <div className="pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+                        <button
+                            type="button"
+                            onClick={handleBackToNominees}
+                            className="flex items-center gap-1.5 rounded-lg border border-[#2B395B] bg-[#1A2338] px-4 py-2 text-xs font-bold text-gray-300 transition-colors hover:bg-[#253252] hover:text-white"
+                        >
+                            <FiChevronLeft /> Back to nominees
+                        </button>
                         <h3 className="text-2xl font-normal text-white">
                             Editing Nominee #{editingNomineeIndex + 1}
                         </h3>

@@ -1897,14 +1897,14 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
           <div
             key={car._id}
             id={car._id}
-            className="flex flex-col md:flex-row gap-0 md:gap-4 w-full max-w-[1592px] h-auto md:h-[210px] mx-auto rounded-[12px] md:rounded-none border border-zinc-800 md:border-0 bg-black md:bg-transparent overflow-hidden md:overflow-visible shadow-sm hover:shadow-md transition duration-300"
+            className="flex flex-col md:flex-row gap-0 md:gap-4 w-full max-w-[1592px] h-auto mx-auto rounded-[12px] md:rounded-none border border-zinc-800 md:border-0 bg-black md:bg-transparent overflow-hidden md:overflow-visible shadow-sm hover:shadow-md transition duration-300"
           >
             {/* IMAGES */}
-            <div className="relative shrink-0 w-full md:w-[320px] lg:w-[380px] xl:w-[437px] h-[198px] md:h-[210px] bg-zinc-950 rounded-none md:rounded-[12px] border-0 md:border md:border-zinc-800 overflow-hidden shadow-none md:shadow-sm md:hover:shadow-md transition duration-300">
+            <div className="relative shrink-0 w-full md:w-[320px] lg:w-[380px] xl:w-[437px] h-[198px] md:h-auto bg-zinc-950 rounded-none md:rounded-[12px] border-0 md:border md:border-zinc-800 overflow-hidden shadow-none md:shadow-sm md:hover:shadow-md transition duration-300">
               <img
                 src={car.image}
                 alt={car.name}
-                className="w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover"
               />
 
               {/* Rank Ribbon */}
@@ -1940,18 +1940,20 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
               )}
             </div>
             {/* CONTENT BOX */}
-            <div className="flex flex-col md:flex-row flex-1 h-auto md:h-[210px] rounded-none md:rounded-[12px] border-0 md:border md:border-zinc-800 bg-black text-white overflow-hidden shadow-none md:shadow-sm md:hover:shadow-md transition duration-300">
+            <div className="flex flex-col md:flex-row flex-1 h-auto rounded-none md:rounded-[12px] border-0 md:border md:border-zinc-800 bg-black text-white overflow-hidden shadow-none md:shadow-sm md:hover:shadow-md transition duration-300">
               {/* CONTENT (80% width ratio) */}
-              <div className="flex flex-col flex-[4] w-full md:w-[80%] px-3.5 sm:px-4 md:px-5 py-2.5 md:py-3 bg-black justify-between min-h-0 md:h-[210px]">
-                <div>
+              <div className="flex flex-col flex-[4] w-full md:w-[80%] px-3.5 sm:px-4 md:px-5 py-2.5 md:py-3 bg-black">
+                <div className="flex flex-1 flex-col">
                   {/* Header */}
                   <div>
                     <h2 className="text-[16px] sm:text-[18px] md:text-[20px] lg:text-[22px] font-bold tracking-tight text-white leading-tight">
                       {car.name}
                     </h2>
-                    <p className="mt-1.5 md:mt-1 text-[11px] sm:text-[11.5px] md:text-[12.5px] leading-snug text-zinc-400 font-normal line-clamp-2 md:line-clamp-3">
-                      {car.description}
-                    </p>
+                    {car.description?.trim() && (
+                      <p className="mt-1.5 md:mt-1 text-[11px] sm:text-[11.5px] md:text-[12.5px] leading-snug text-zinc-400 font-normal line-clamp-2 md:line-clamp-3">
+                        {car.description}
+                      </p>
+                    )}
                   </div>
 
                   {/* Metrics Counters Row */}
@@ -2083,7 +2085,7 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
                   </div>
 
                   {/* View all Links Button */}
-                  <div className="relative mt-1 md:mt-1.5 hidden md:block">
+                  <div className="relative mt-auto pt-1 md:pt-1.5 hidden md:block">
                     <button
                       type="button"
                       onClick={() =>
@@ -2102,10 +2104,10 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3 }) {
               </div>
 
               {/* VERTICAL DIVIDER LINE */}
-              <div className="hidden md:block w-[1px] h-[160px] bg-[#545454] my-auto shrink-0" />
+              <div className="hidden md:block w-[1px] self-stretch bg-[#545454] shrink-0" />
 
               {/* VOTE PANEL (20% width ratio) */}
-              <div className="flex flex-[1] w-full md:w-[20%] shrink-0 h-auto md:h-[210px] flex-col items-center justify-center gap-3.5 md:gap-4 border-t md:border-t-0 border-zinc-800 md:border-none px-4 sm:px-6 py-4 md:py-3.5 bg-black select-none">
+              <div className="flex flex-[1] w-full md:w-[20%] shrink-0 h-auto flex-col items-center justify-center gap-3.5 md:gap-4 border-t md:border-t-0 border-zinc-800 md:border-none px-4 sm:px-6 py-4 md:py-3.5 bg-black select-none">
                 <button
                   onClick={(e) => handleVoteClick(e, car)}
                   disabled={isVoting || isLimitReached}
