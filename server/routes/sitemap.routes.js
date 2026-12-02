@@ -5,6 +5,7 @@ const EstateAsset = require('../models/EstateAsset.model');
 const BikeAsset = require('../models/BikeAsset.model');
 const YachtAsset = require('../models/YachtAsset.model');
 const RankingCategory = require('../models/RankingCategory.model');
+require('../models/ContentCreatorNominee.model');
 
 const BASE_URL = (process.env.CLIENT_URL || 'https://otulia.com').replace(/\/+$/, '');
 
@@ -72,7 +73,7 @@ const renderUrl = (loc, updatedAt, priority = '0.6') => `
 const sendXml = (res, body) => res.type('application/xml').set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-if-error=86400').send(`<?xml version="1.0" encoding="UTF-8"?>\n${body}`);
 
 router.get('/sitemap.xml', (req, res) => {
-    const sitemapUrls = ['pages', ...categories.map(({ key }) => key)].map((name) =>
+    const sitemapUrls = ['pages', 'creators', ...categories.map(({ key }) => key)].map((name) =>
         `<sitemap><loc>${escapeXml(`${BASE_URL}/sitemap-${name}.xml`)}</loc></sitemap>`
     );
     return sendXml(res, `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemapUrls.join('')}</sitemapindex>`);
@@ -131,5 +132,44 @@ const sendCategorySitemap = async (req, res, category) => {
 for (const { key } of categories) {
     router.get(`/sitemap-${key}.xml`, (req, res) => sendCategorySitemap(req, res, key));
 }
+
+router.get('/sitemap-creators.xml', async (req, res) => {
+    try {
+        const creatorCategories = await RankingCategory.find(
+            { status: 'Active', type: { $in: ['Content Creator', 'Content Creators'] } },
+            'slug updatedAt assetNominees nomineeModel'
+        )
+            .populate('assetNominees', 'name image updatedAt')
+            .lean()
+            .exec();
+
+        const urls = [];
+        for (const cat of creatorCategories) {
+            for (const nominee of cat.assetNominees || []) {
+                if (!nominee || !nominee.name) continue;
+                const nomineeSlug = slugify(nominee.name);
+                if (!nomineeSlug) continue;
+                const pageUrl = `${BASE_URL}/ranking/contentcreators/${encodeURIComponent(cat.slug)}/${encodeURIComponent(nomineeSlug)}`;
+                const updatedAt = nominee.updatedAt || cat.updatedAt;
+                const lastmod = updatedAt instanceof Date && !Number.isNaN(updatedAt.valueOf())
+                    ? `<lastmod>${updatedAt.toISOString().slice(0, 10)}</lastmod>`
+                    : '';
+                let imageXml = '';
+                if (typeof nominee.image === 'string' && nominee.image.trim()) {
+                    try {
+                        const imgUrl = new URL(nominee.image, BASE_URL).toString();
+                        imageXml = `<image:image><image:loc>${escapeXml(imgUrl)}</image:loc><image:title>${escapeXml(nominee.name)}</image:title></image:image>`;
+                    } catch {}
+                }
+                urls.push(`<url><loc>${escapeXml(pageUrl)}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.7</priority>${imageXml}</url>`);
+            }
+        }
+
+        return sendXml(res, `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`);
+    } catch (error) {
+        console.error('Error generating creators sitemap:', error);
+        return res.status(500).type('text/plain').send('Error generating creators sitemap');
+    }
+});
 
 module.exports = router;

@@ -45,7 +45,7 @@ const KNOWN_RANKING_TYPES = new Set([
 ]);
 
 function RankingHome() {
-  const { category, slug } = useParams();
+  const { category, slug, nomineeSlug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, token } = useAuth();
@@ -456,12 +456,6 @@ function RankingHome() {
             value: keyDetails.location,
             label: "Location",
           });
-        if (keyDetails.joinDate)
-          stats.push({
-            icon: FaCalendarAlt,
-            value: keyDetails.joinDate,
-            label: "Joined",
-          });
       } else {
         if (keyDetails.power)
           stats.push({ icon: FaBolt, value: keyDetails.power, label: "Power" });
@@ -561,7 +555,7 @@ function RankingHome() {
           (nominee.name
             ? nominee.name.split(" ").slice(1).join(" ")
             : "Tourbillon"),
-        year: keyDetails.year || nominee.year || "2026",
+        year: isContentCreator ? "" : keyDetails.year || nominee.year || "2026",
         productionUnits:
           keyDetails.productionUnits ||
           nominee.productionUnits ||
@@ -727,14 +721,62 @@ function RankingHome() {
   const isCreator = catParam.includes("creator");
 
   const catDisplayName = getCategoryDisplayName(category, categories);
-  const seoTitle = activeCategory?.title
-    ? `${activeCategory.title} | Otulia Rankings`
-    : `${catDisplayName} Rankings`;
-  const seoDescription =
-    (activeCategory &&
-      (activeCategory.shortDescription ||
-        activeCategory.detailedDescription)) ||
-    `Otulia ${catDisplayName} rankings: explore curated luxury ranking categories and see what's leading, based on verified votes and user popularity.`;
+  const toNomineeSlug = (name = "") =>
+    String(name)
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+  const matchedNominee =
+    nomineeSlug && cardsData.length > 0
+      ? cardsData.find(
+          (item) =>
+            item &&
+            (toNomineeSlug(item.name) === nomineeSlug.toLowerCase() ||
+              String(item._id || "").toLowerCase() === nomineeSlug.toLowerCase()),
+        )
+      : null;
+
+  const baseCategoryTitle = activeCategory?.title
+    ? /\botulia\b/i.test(activeCategory.title)
+      ? `${activeCategory.title} | Rankings`
+      : `${activeCategory.title} | Otulia Rankings`
+    : isCreator
+      ? "Content Creator Rankings 2026 | Otulia"
+      : `${catDisplayName} Rankings`;
+
+  const seoTitle = matchedNominee
+    ? `${matchedNominee.name} — ${(activeCategory?.title || catDisplayName).replace(/^otulia\s+/i, "")} | Otulia`
+    : baseCategoryTitle;
+
+  const seoDescription = matchedNominee
+    ? `${matchedNominee.name} (#${matchedNominee.rank} nominee in ${activeCategory?.title || catDisplayName}). ${matchedNominee.description || matchedNominee.detail || ""}`.trim().slice(0, 300)
+    : (activeCategory &&
+        (activeCategory.shortDescription ||
+          activeCategory.detailedDescription)) ||
+      `Otulia ${catDisplayName} rankings: explore curated luxury ranking categories and see what's leading, based on verified votes and user popularity.`;
+
+  const seoImage = matchedNominee
+    ? matchedNominee.profilePic || matchedNominee.image
+    : activeCategory?.bannerImage || activeCategory?.categoryImage;
+
+  const normalizedCatPath = (category || "cars")
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/content-creators/i, "contentcreators");
+
+  const seoBreadcrumbs = [
+    { name: "Home", url: "/" },
+    { name: "Rankings", url: `/ranking/${normalizedCatPath}` },
+    ...(activeCategory?.title
+      ? [{ name: activeCategory.title, url: `/ranking/${normalizedCatPath}/${activeCategory.slug}` }]
+      : []),
+    ...(matchedNominee
+      ? [{ name: matchedNominee.name, url: `/ranking/${normalizedCatPath}/${activeCategory?.slug}/${toNomineeSlug(matchedNominee.name)}` }]
+      : []),
+  ];
+
   const isKnownCategory = KNOWN_RANKING_TYPES.has(
     catParam.replace(/[\s_-]+/g, "").replace(/s$/, ""),
   );
@@ -743,7 +785,13 @@ function RankingHome() {
 
   return (
     <RankingScaleWrapper>
-      <SEO title={seoTitle} description={seoDescription} noindex={seoNoindex} />
+      <SEO
+        title={seoTitle}
+        description={seoDescription}
+        image={seoImage}
+        breadcrumbs={seoBreadcrumbs}
+        noindex={seoNoindex}
+      />
       <Sidebar categories={filteredCategories} activeSlug={activeSlug} />
 
       <div className="min-h-screen bg-black text-white flex-1 flex flex-col lg:ml-[260px] transition-all duration-300">
@@ -845,6 +893,7 @@ function RankingHome() {
                   onVote={handleVote}
                   isVoting={isVoting}
                   votesRemaining={votesRemaining}
+                  nomineeSlug={nomineeSlug}
                 />
               ) : (
                 <div className="text-center py-20 text-zinc-400 font-medium border border-dashed border-zinc-800 rounded-xl">
