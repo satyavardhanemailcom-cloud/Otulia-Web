@@ -56,6 +56,10 @@ const CarListingFilters = ({ filters, onChange, filterOptions, modelOptions, yea
             <option value="Low to High">Price: low to high</option>
             <option value="High to Low">Price: high to low</option>
             <option value="Oldest">Oldest</option>
+            <option value="Exclusive">Exclusive</option>
+            <option value="Rare">Rare</option>
+            <option value="Limited Edition">Limited Edition</option>
+            <option value="Track Spec">Track Spec</option>
           </select>
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"><path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </label>

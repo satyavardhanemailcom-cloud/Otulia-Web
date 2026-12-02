@@ -50,7 +50,10 @@ const ListingTemplate = ({ pageTitle, pageDescription, breadcrumb = [], filterPa
       if (activeFilters.transmission) params.set('transmission', activeFilters.transmission);
       if (activeFilters.fuelType) params.set('fuelType', activeFilters.fuelType);
       if (activeFilters.exteriorColor) params.set('exteriorColor', activeFilters.exteriorColor);
-      if (activeFilters.sort) params.set('sort', activeFilters.sort);
+      if (activeFilters.sort) {
+        if (['Exclusive', 'Rare', 'Limited Edition', 'Track Spec'].includes(activeFilters.sort)) params.set('tag', activeFilters.sort);
+        else params.set('sort', activeFilters.sort);
+      }
     } else {
       if (filters.country) params.set('country', filters.country);
       if (filters.region) params.set('region', filters.region);

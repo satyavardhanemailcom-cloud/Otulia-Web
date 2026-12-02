@@ -914,7 +914,7 @@ function RankingHome() {
                             </p>
                           )}
 
-                          <div className="flex items-center justify-between border-t border-zinc-850 pt-3.5 sm:pt-4 mt-auto">
+                          <div className="flex items-center justify-between border-t border-zinc-700/70 pt-3.5 sm:pt-4 mt-auto">
                             <div className="text-[12px] sm:text-[13px] text-zinc-400 font-medium">
                               <span className="font-bold text-white">
                                 {nomineeCount}

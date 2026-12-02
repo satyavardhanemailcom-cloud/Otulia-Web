@@ -214,6 +214,7 @@ router.get("/landing-listings", async (req, res) => {
       architecture,
       amenities,
       category,
+      tag,
       year,
       sort,
       page = 1,
@@ -236,6 +237,9 @@ router.get("/landing-listings", async (req, res) => {
     };
 
     if (assetType === "car") {
+      if (["Exclusive", "Rare", "Limited Edition", "Track Spec"].includes(tag)) {
+        conditions.push({ tag: { $regex: `^${tag}$`, $options: "i" } });
+      }
       addMatch(["brand", "title"], brand);
       addMatch(["specification.model", "title"], model);
       addMatch(["location", "specification.carLocation", "specification.countryOfFirstDelivery"], location);
@@ -478,6 +482,10 @@ router.get("/cars", async (req, res) => {
     const { search = "", page = 1, limit = 1000, type, minPrice, maxPrice, location, brand, builder, model, category, country, sort, acquisition, fuelType, transmission, exteriorColor } = req.query;
 
     let query = { status: { $in: ['Active', 'Sold'] } };
+    const carTagSorts = new Set(["Exclusive", "Rare", "Limited Edition", "Track Spec"]);
+    if (carTagSorts.has(sort)) {
+      query.tag = { $regex: `^${sort}$`, $options: "i" };
+    }
     
     // Acquisition remains a strict mode (Buy/Rent)
     if (acquisition) {

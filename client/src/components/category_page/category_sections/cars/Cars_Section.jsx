@@ -21,6 +21,7 @@ import porscheLogo from "../../../../assets/car_brands/Porsche.webp";
 import lamborghiniLogo from "../../../../assets/car_brands/lamborghini.webp";
 
 const Cars_Section = () => {
+  const carTagOptions = ["Exclusive", "Rare", "Limited Edition", "Track Spec"];
   const [list, setlist] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -135,6 +136,7 @@ const Cars_Section = () => {
 
   const handleSortChange = (newSort) => {
     setCurrentSort(newSort);
+    setPage(1);
     const searchParams = new URLSearchParams(location.search);
     searchParams.set("sort", newSort);
     navigate(`?${searchParams.toString()}`, { replace: true });
@@ -295,6 +297,7 @@ const Cars_Section = () => {
                 <SortDropdown
                   onSortChange={handleSortChange}
                   currentSort={currentSort}
+                  additionalOptions={carTagOptions}
                 />
               </div>
             </div>

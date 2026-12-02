@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-const SortDropdown = ({ onSortChange, currentSort = 'Newest' }) => {
+const DEFAULT_OPTIONS = ['Newest', 'Oldest', 'Low to High', 'High to Low'];
+
+const SortDropdown = ({ onSortChange, currentSort = 'Newest', additionalOptions = [] }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Updated options list
-  const options = ['Newest', 'Oldest', 'Low to High', 'High to Low'];
+  const options = [...DEFAULT_OPTIONS, ...additionalOptions];
 
   // Close dropdown when clicking outside
   useEffect(() => {
