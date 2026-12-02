@@ -344,6 +344,31 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
         setEditNomineeData(null);
     };
 
+    const handlePreviousNominee = () => {
+        if (editingNomineeIndex === null || editingNomineeIndex <= 0 || !editNomineeData) return;
+
+        const nomineeToSave = { ...editNomineeData };
+        const parts = [];
+        if (formData.type === 'Content Creator') {
+            if (nomineeToSave.channelName) parts.push(nomineeToSave.channelName);
+            if (nomineeToSave.keyDetails?.category) parts.push(nomineeToSave.keyDetails.category);
+            nomineeToSave.detail = parts.join(' · ') || 'Content Creator';
+        } else {
+            if (nomineeToSave.brand) parts.push(nomineeToSave.brand);
+            if (nomineeToSave.model) parts.push(nomineeToSave.model);
+            nomineeToSave.detail = parts.join(' · ') || (formData.type === 'Real Estate' ? 'Real Estate Nominee' : 'Nominee');
+        }
+
+        const previousIndex = editingNomineeIndex - 1;
+        setFormData(prev => {
+            const nominees = [...prev.nominees];
+            nominees[editingNomineeIndex] = nomineeToSave;
+            return { ...prev, nominees };
+        });
+        setEditingNomineeIndex(previousIndex);
+        setEditNomineeData(formData.nominees[previousIndex] || null);
+    };
+
     const uploadToCloudinary = async (blob, target, title, oldUrl) => {
         const uploadData = new FormData();
         uploadData.append('image', blob, `${target}_${Date.now()}.png`);
@@ -1386,7 +1411,7 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                         </div>
 
                         {/* RIGHT COLUMN: Sources & Save/Cancel Actions */}
-                        <div className="lg:col-span-3 flex flex-col justify-between min-h-[500px]">
+                        <div className="lg:col-span-3 space-y-5">
                             <div className="space-y-5">
                                 <h4 className="text-base font-bold text-white mb-4 flex items-baseline gap-2">
                                     Sources <span className="text-[10px] text-gray-500 font-medium">( Multiple Links )</span>
@@ -1451,20 +1476,28 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                                     </button>
                                 </div>
                             </div>
-
-                            {/* Actions layout inside right column */}
-                            <div className="flex gap-4 pt-6 border-t border-[#1C253B] mt-8 w-full">
-                                <button 
-                                    type="button" 
+                        </div>
+                        <div className="lg:col-span-12 mt-2 flex flex-col gap-4 border-t border-[#1C253B] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                            <button
+                                type="button"
+                                onClick={handlePreviousNominee}
+                                disabled={editingNomineeIndex === 0}
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#34415F] bg-[#151D30] px-5 text-xs font-bold uppercase tracking-wider text-gray-200 transition-colors hover:border-[#64748B] hover:bg-[#1C2942] disabled:cursor-not-allowed disabled:border-[#222E4A] disabled:bg-transparent disabled:text-gray-600"
+                            >
+                                <FiChevronLeft className="text-base" /> Previous nominee
+                            </button>
+                            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+                                <button
+                                    type="button"
                                     onClick={() => {
                                         setEditingNomineeIndex(null);
                                         setEditNomineeData(null);
-                                    }} 
-                                    className="flex-1 py-3 border border-[#2B395B] hover:border-gray-500 text-gray-300 hover:text-white rounded-xl transition-all font-bold text-xs uppercase tracking-wider text-center bg-transparent"
+                                    }}
+                                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#34415F] px-6 text-xs font-bold uppercase tracking-wider text-gray-300 transition-colors hover:border-[#64748B] hover:bg-[#151D30] hover:text-white"
                                 >
                                     Cancel
                                 </button>
-                                <button 
+                                <button
                                     type="button"
                                     onClick={() => {
                                         setFormData(prev => {
@@ -1480,7 +1513,7 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                                                 if (nomineeToSave.model) parts.push(nomineeToSave.model);
                                                 nomineeToSave.detail = parts.join(' · ') || (formData.type === 'Real Estate' ? 'Real Estate Nominee' : 'Nominee');
                                             }
-                                            
+
                                             updated[editingNomineeIndex] = nomineeToSave;
                                             return { ...prev, nominees: updated };
                                         });
@@ -1494,7 +1527,7 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                                             setEditNomineeData(null);
                                         }
                                     }}
-                                    className="flex-1 py-3 bg-[#251BF5] hover:bg-[#3D33FF] text-white rounded-xl transition-all font-bold text-xs uppercase tracking-wider text-center shadow-lg shadow-[#251BF5]/20"
+                                    className="inline-flex min-h-11 min-w-40 items-center justify-center whitespace-nowrap rounded-xl bg-[#3428FF] px-6 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-[#251BF5]/20 transition-colors hover:bg-[#4B42FF]"
                                 >
                                     {editingNomineeIndex < formData.nominees.length - 1 ? 'Save & Next' : 'Save & Done'}
                                 </button>
