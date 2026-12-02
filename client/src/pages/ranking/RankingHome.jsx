@@ -456,12 +456,6 @@ function RankingHome() {
             value: keyDetails.location,
             label: "Location",
           });
-        if (keyDetails.joinDate)
-          stats.push({
-            icon: FaCalendarAlt,
-            value: keyDetails.joinDate,
-            label: "Joined",
-          });
       } else {
         if (keyDetails.power)
           stats.push({ icon: FaBolt, value: keyDetails.power, label: "Power" });
@@ -561,7 +555,7 @@ function RankingHome() {
           (nominee.name
             ? nominee.name.split(" ").slice(1).join(" ")
             : "Tourbillon"),
-        year: keyDetails.year || nominee.year || "2026",
+        year: isContentCreator ? "" : keyDetails.year || nominee.year || "2026",
         productionUnits:
           keyDetails.productionUnits ||
           nominee.productionUnits ||

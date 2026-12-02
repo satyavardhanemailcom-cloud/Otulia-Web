@@ -1234,14 +1234,54 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3, nominee
       twFollowers = "—";
     }
 
-    // 4. Total Subscribers / Followers (live real-time calculation -> verified values -> DB field)
+    // 4. Total Subscribers / Followers (sum of YouTube + Instagram + Twitter/X + TikTok)
+    const parseCompact = (val) => {
+      if (!val || val === "—") return 0;
+      const clean = val.toString().trim().replace(/,/g, "").replace(/\+/g, "");
+      const num = parseFloat(clean);
+      if (isNaN(num)) return 0;
+      if (/b/i.test(clean)) return Math.round(num * 1_000_000_000);
+      if (/m/i.test(clean)) return Math.round(num * 1_000_000);
+      if (/k/i.test(clean)) return Math.round(num * 1_000);
+      return Math.round(num);
+    };
+    const formatCompact = (num) => {
+      if (!num || num <= 0) return "—";
+      if (num >= 1_000_000_000) {
+        return `${(num / 1_000_000_000).toFixed(2).replace(/\.00$/, "").replace(/(\.[1-9])0$/, "$1")}B`;
+      }
+      if (num >= 1_000_000) {
+        return `${(num / 1_000_000).toFixed(2).replace(/\.00$/, "").replace(/(\.[1-9])0$/, "$1")}M`;
+      }
+      if (num >= 1_000) {
+        return `${(num / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+      }
+      return num.toLocaleString();
+    };
+
+    const tkFollowers =
+      firstSavedCount(car.tiktokFollowers, keyDetails.tiktokFollowers) ||
+      firstSavedCount(live.tiktok) ||
+      firstSavedCount(verified?.tiktok);
+
+    const computedTotalNum =
+      parseCompact(ytSubs) +
+      parseCompact(igFollowers) +
+      parseCompact(twFollowers) +
+      parseCompact(tkFollowers);
+
     let totalSubs =
       live.total ||
       (verified ? verified.total : "") ||
       car.totalFollowers ||
       keyDetails.totalFollowers ||
+      (computedTotalNum > 0 ? `${formatCompact(computedTotalNum)}+` : "") ||
       primarySub ||
       "";
+
+    if ((!totalSubs || totalSubs === "0" || totalSubs === "—") && computedTotalNum > 0) {
+      totalSubs = `${formatCompact(computedTotalNum)}+`;
+    }
 
     if (!totalSubs || totalSubs === "0") {
       totalSubs = ytSubs && ytSubs !== "—" ? ytSubs : "—";
@@ -1681,12 +1721,6 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3, nominee
                         {car.location}
                       </span>
                     )}
-                    {car.joinDate && (
-                      <span className="flex items-center gap-1.5 sm:gap-2 text-white font-medium">
-                        <FaCalendarAlt className="text-[#D6A125] text-xs sm:text-sm" />
-                        {car.joinDate}
-                      </span>
-                    )}
                     {car.genre && (
                       <span className="flex items-center gap-1.5 sm:gap-2 text-white font-medium">
                         <FaTag className="text-[#D6A125] text-xs sm:text-sm" />
@@ -1694,13 +1728,6 @@ function RankingCard({ cars, data, onVote, isVoting, votesRemaining = 3, nominee
                       </span>
                     )}
                   </div>
-
-                  {/* Description */}
-                  {car.description?.trim() && (
-                    <p className="mt-2 text-[12.5px] sm:text-[13.5px] leading-relaxed text-zinc-400 font-normal line-clamp-2 sm:line-clamp-3">
-                      {car.description}
-                    </p>
-                  )}
 
                   {/* Divider */}
                   <div className="my-2 border-t border-zinc-800/80" />
