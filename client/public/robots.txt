@@ -53,18 +53,18 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-# ---- AI training bots (default: disallowed) --------------------------------
-# Google's Gemini training data opt-out. Regular Googlebot still indexes.
+# ---- AI training bots ------------------------------------------------------
+# These agents are allowed to access public site content.
 User-agent: Google-Extended
-Disallow: /
+Allow: /
 
-# OpenAI training crawler. Disallowed by default.
 User-agent: GPTBot
-Disallow: /
+Allow: /
 
-# Anthropic training crawler. Disallowed by default.
 User-agent: ClaudeBot
-Disallow: /
+Allow: /
+
+# Other training crawlers remain disallowed by default.
 User-agent: anthropic-ai
 Disallow: /
 

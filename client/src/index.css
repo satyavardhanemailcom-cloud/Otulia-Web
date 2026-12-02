@@ -135,6 +135,30 @@ html {
   scrollbar-width: none;  /* Firefox */
 }
 
+.ranking-sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(163, 115, 43, 0.62) transparent;
+  scrollbar-gutter: stable;
+}
+
+.ranking-sidebar-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ranking-sidebar-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ranking-sidebar-scrollbar::-webkit-scrollbar-thumb {
+  border: 1px solid #000;
+  border-radius: 999px;
+  background: rgba(163, 115, 43, 0.62);
+}
+
+.ranking-sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #d6a125;
+}
+
 .canela {
   font-family: "Canela", serif;
 }
