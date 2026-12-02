@@ -7,6 +7,7 @@
 User-agent: *
 Disallow: /admin/
 Disallow: /admin
+Content-Signal: search=yes, ai-train=no
 # User/account pages use a noindex meta tag. They remain crawlable so search
 # engines can see that directive and remove previously discovered URLs.
 

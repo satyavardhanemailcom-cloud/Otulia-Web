@@ -8,6 +8,8 @@ const RankingCategory = require('../models/RankingCategory.model');
 require('../models/ContentCreatorNominee.model');
 
 const BASE_URL = (process.env.CLIENT_URL || 'https://otulia.com').replace(/\/+$/, '');
+const configuredFallbackLastmod = new Date(process.env.SITEMAP_LASTMOD || Date.now());
+const FALLBACK_LASTMOD = Number.isNaN(configuredFallbackLastmod.valueOf()) ? new Date() : configuredFallbackLastmod;
 
 const escapeXml = (value) => String(value)
     .replace(/&/g, '&amp;')
@@ -15,6 +17,12 @@ const escapeXml = (value) => String(value)
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+
+const formatLastmod = (value) => {
+    const date = value ? new Date(value) : FALLBACK_LASTMOD;
+    const validDate = Number.isNaN(date.valueOf()) ? FALLBACK_LASTMOD : date;
+    return `<lastmod>${validDate.toISOString().slice(0, 10)}</lastmod>`;
+};
 
 const categories = [
     { key: 'car', Model: CarAsset },
@@ -68,7 +76,7 @@ const slugify = (title) => String(title || '').trim().toLowerCase()
     .replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '');
 
 const renderUrl = (loc, updatedAt, priority = '0.6') => `
-    <url><loc>${escapeXml(loc)}</loc>${updatedAt instanceof Date && !Number.isNaN(updatedAt.valueOf()) ? `<lastmod>${updatedAt.toISOString().slice(0, 10)}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>${priority}</priority></url>`;
+    <url><loc>${escapeXml(loc)}</loc>${formatLastmod(updatedAt)}<changefreq>weekly</changefreq><priority>${priority}</priority></url>`;
 
 const sendXml = (res, body) => res.type('application/xml').set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-if-error=86400').send(`<?xml version="1.0" encoding="UTF-8"?>\n${body}`);
 
@@ -116,9 +124,7 @@ const sendCategorySitemap = async (req, res, category) => {
                 .slice(0, 1000)
                 .map((image) => `<image:image><image:loc>${escapeXml(image)}</image:loc></image:image>`)
                 .join('');
-            const lastmod = asset.updatedAt instanceof Date && !Number.isNaN(asset.updatedAt.valueOf())
-                ? `<lastmod>${asset.updatedAt.toISOString().slice(0, 10)}</lastmod>`
-                : '';
+            const lastmod = formatLastmod(asset.updatedAt);
             return `<url><loc>${escapeXml(pageUrl)}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.6</priority>${images}</url>`;
         });
         return sendXml(res, `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join('')}</urlset>`);
@@ -151,9 +157,7 @@ router.get('/sitemap-creators.xml', async (req, res) => {
                 if (!nomineeSlug) continue;
                 const pageUrl = `${BASE_URL}/ranking/contentcreators/${encodeURIComponent(cat.slug)}/${encodeURIComponent(nomineeSlug)}`;
                 const updatedAt = nominee.updatedAt || cat.updatedAt;
-                const lastmod = updatedAt instanceof Date && !Number.isNaN(updatedAt.valueOf())
-                    ? `<lastmod>${updatedAt.toISOString().slice(0, 10)}</lastmod>`
-                    : '';
+                const lastmod = formatLastmod(updatedAt);
                 let imageXml = '';
                 if (typeof nominee.image === 'string' && nominee.image.trim()) {
                     try {
