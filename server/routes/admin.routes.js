@@ -77,8 +77,8 @@ router.get("/featured-cars", authMiddleware, adminCheck, async (req, res) => {
 router.put("/featured-cars", authMiddleware, adminCheck, async (req, res) => {
     try {
         const carIds = req.body.carIds;
-        if (!Array.isArray(carIds) || carIds.length > 9) {
-            return res.status(400).json({ error: "INVALID_FEATURED_CARS", message: "Choose up to 9 featured cars." });
+        if (!Array.isArray(carIds) || carIds.length > 18) {
+            return res.status(400).json({ error: "INVALID_FEATURED_CARS", message: "Choose up to 18 featured cars." });
         }
         const normalizedIds = carIds.map(String);
         if (new Set(normalizedIds).size !== normalizedIds.length || normalizedIds.some((id) => !/^[a-f\d]{24}$/i.test(id))) {

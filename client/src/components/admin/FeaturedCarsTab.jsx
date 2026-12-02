@@ -3,6 +3,8 @@ import { FiArrowDown, FiArrowUp, FiCheck, FiPlus, FiSearch, FiStar, FiTrash2 } f
 import { useAuth } from "../../contexts/AuthContext";
 import carIcon from "../../assets/icons/car_icon.png";
 
+const FEATURED_CAR_LIMIT = 18;
+
 const FeaturedCarsTab = () => {
   const { token } = useAuth();
   const [selectedCars, setSelectedCars] = useState([]);
@@ -54,7 +56,7 @@ const FeaturedCarsTab = () => {
   }, [query]);
 
   const addCar = (car) => {
-    if (selectedIds.includes(String(car._id)) || selectedCars.length >= 9) return;
+    if (selectedIds.includes(String(car._id)) || selectedCars.length >= FEATURED_CAR_LIMIT) return;
     setSelectedCars((current) => [...current, car]);
     setNotice("");
   };
@@ -100,10 +102,10 @@ const FeaturedCarsTab = () => {
           <div>
             <div className="flex items-center gap-2 text-[#b47c2d]"><FiStar /><span className="text-[10px] font-bold uppercase tracking-[0.2em]">Cars category</span></div>
             <h2 className="mt-2 font-serif text-3xl text-gray-950">Featured Cars</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">Choose and order up to 9 cars. These listings will appear first in the cars category page; remaining cars follow after them.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">Choose and order up to 18 cars. These listings will appear first in the cars category page; remaining cars follow after them.</p>
           </div>
           <div className="shrink-0 rounded-xl bg-[#f8f6f1] px-4 py-3 text-center">
-            <p className="text-2xl font-semibold text-gray-900">{selectedCars.length}<span className="text-sm text-gray-400"> / 9</span></p>
+            <p className="text-2xl font-semibold text-gray-900">{selectedCars.length}<span className="text-sm text-gray-400"> / {FEATURED_CAR_LIMIT}</span></p>
             <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-gray-500">Selected</p>
           </div>
         </div>
@@ -118,7 +120,7 @@ const FeaturedCarsTab = () => {
           {visibleResults.length > 0 && (
             <div className="mt-2 max-h-80 overflow-y-auto rounded-xl border border-gray-100 bg-white p-2 shadow-lg">
               {visibleResults.map((car) => (
-                <button key={car._id} type="button" disabled={selectedCars.length >= 9} onClick={() => addCar(car)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-gray-50 disabled:opacity-50">
+                <button key={car._id} type="button" disabled={selectedCars.length >= FEATURED_CAR_LIMIT} onClick={() => addCar(car)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-gray-50 disabled:opacity-50">
                   <img src={car.images?.[0] || carIcon} alt="" className="h-14 w-20 shrink-0 rounded-md bg-gray-100 object-cover" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[10px] font-bold uppercase tracking-[0.15em] text-[#a37a43]">{car.brand || "Luxury car"}</span>

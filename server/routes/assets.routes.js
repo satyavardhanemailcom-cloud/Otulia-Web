@@ -571,14 +571,19 @@ router.get("/cars", async (req, res) => {
       }).lean()
       : [];
     const featuredById = new Map(matchingFeaturedCars.map((car) => [String(car._id), car]));
-    const featuredCars = pageNumber === 1
-      ? featuredIds.map((id) => featuredById.get(String(id))).filter(Boolean).slice(0, pageLimit)
-      : [];
+    const featuredOffset = (pageNumber - 1) * pageLimit;
+    const featuredCars = featuredIds
+      .slice(featuredOffset, featuredOffset + pageLimit)
+      .map((id) => featuredById.get(String(id)))
+      .filter(Boolean);
+    const featuredBeforePageCount = featuredIds
+      .slice(0, featuredOffset)
+      .filter((id) => featuredById.has(String(id))).length;
 
     const remainingQuery = { ...query };
     if (featuredIds.length) remainingQuery._id = { $nin: featuredIds };
-    const remainingOffset = pageNumber === 1 ? 0 : Math.max(0, (pageNumber - 1) * pageLimit - matchingFeaturedCars.length);
-    const remainingLimit = pageNumber === 1 ? Math.max(0, pageLimit - featuredCars.length) : pageLimit;
+    const remainingOffset = Math.max(0, featuredOffset - featuredBeforePageCount);
+    const remainingLimit = Math.max(0, pageLimit - featuredCars.length);
     const remainingCars = remainingLimit
       ? await CarAsset.find(remainingQuery).skip(remainingOffset).limit(remainingLimit).sort(sortOptions).lean()
       : [];
