@@ -159,6 +159,30 @@ const Footer = () => {
               </li>
             ))}
           </ul>
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-bold text-white uppercase tracking-widest">
+              Reach Us
+            </h3>
+            <ul className="flex flex-col gap-3 text-sm text-gray-400">
+              <li>
+                <a
+                  href="mailto:support@otulia.com"
+                  className="hover:text-white transition-colors duration-200"
+                >
+                  support@otulia.com
+                </a>
+              </li>
+              <li>
+                <a
+                  href="tel:+447767189654"
+                  className="hover:text-white transition-colors duration-200"
+                >
+                  +44 7767 189654
+                </a>
+              </li>
+              <li>London, UK</li>
+            </ul>
+          </div>
         </div>
 
         {/* Connect With Us */}
