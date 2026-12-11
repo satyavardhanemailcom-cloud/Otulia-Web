@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useSnackbar } from '../../contexts/SnackbarContext';
 
 const PopularLinks = () => {
+  const { showSnackbar } = useSnackbar();
   const [databaseBrands, setDatabaseBrands] = useState([]);
   const [expandedGroups, setExpandedGroups] = useState({});
   useEffect(() => {
@@ -80,7 +82,14 @@ const PopularLinks = () => {
             <li key={link.path}>
               <Link
                 to={link.path}
-                onClick={() => handleLinkClick(link.label, link.path)}
+                onClick={(event) => {
+                  if (group === 'cities' || group === 'countries') {
+                    event.preventDefault();
+                    showSnackbar('Coming soon');
+                    return;
+                  }
+                  handleLinkClick(link.label, link.path);
+                }}
                 className="text-gray-600 hover:text-[#D48D2A] transition-colors duration-200 text-sm hover:font-medium"
               >
                 {link.label}
