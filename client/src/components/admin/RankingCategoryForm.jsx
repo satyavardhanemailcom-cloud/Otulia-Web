@@ -495,7 +495,7 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                 alert("Category cover image is required.");
                 return;
             }
-            if (formData.type !== 'Content Creator' && !formData.bannerImage) {
+            if (!formData.bannerImage) {
                 alert("Banner image is required.");
                 return;
             }
@@ -521,7 +521,7 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                 alert("Category cover image is required.");
                 return;
             }
-            if (formData.type !== 'Content Creator' && !formData.bannerImage) {
+            if (!formData.bannerImage) {
                 alert("Banner image is required.");
                 return;
             }
@@ -958,7 +958,6 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                         </div>
 
                         {/* Banner Image */}
-                        {formData.type !== 'Content Creator' && (
                         <div className="bg-[#101622] rounded-[2rem] p-6 border border-[#1B243B] space-y-4">
                             <h3 className="text-[10px] font-black text-white uppercase tracking-wider border-b border-[#1C253B] pb-2">Banner Image *</h3>
                             <div className="h-24 rounded-xl overflow-hidden bg-gray-900 border border-[#222E4A] relative group flex items-center justify-center">
@@ -988,7 +987,6 @@ const RankingCategoryForm = ({ initialData, onSubmit, onCancel }) => {
                                 <FiImage /> Choose Banner
                             </button>
                         </div>
-                        )}
                     </div>
                 </div>
             )}

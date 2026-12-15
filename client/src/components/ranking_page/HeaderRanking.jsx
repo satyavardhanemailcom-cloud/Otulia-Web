@@ -51,9 +51,6 @@ function RankingHeader({ data }) {
     data.categoryImage || data.coverImage || data.bannerImage || fallbackBanner;
   const normalizedType = String(data.type || "").trim().toLowerCase();
   const showBannerShare = ["cars", "real estate"].includes(normalizedType);
-  const isContentCreator = ["content creator", "content creators"].includes(
-    normalizedType,
-  );
   const shareButton = (
     <button
       type="button"
@@ -85,7 +82,7 @@ function RankingHeader({ data }) {
       )}
 
       {/* Main Cover Banner Box */}
-      {!isContentCreator && <div className="relative w-full rounded-xl sm:rounded-2xl overflow-hidden border border-zinc-800/80 shadow-2xl lg:min-h-[416px] lg:h-[416px] flex items-center bg-black">
+      <div className="relative w-full rounded-xl sm:rounded-2xl overflow-hidden border border-zinc-800/80 shadow-2xl lg:min-h-[416px] lg:h-[416px] flex items-center bg-black">
         {/* Banner Cover Image */}
         <img
           src={coverImg}
@@ -168,7 +165,7 @@ function RankingHeader({ data }) {
           </div>
         </div> 
         */}
-      </div>}
+      </div>
       {!showBannerShare && (
         <div className="flex justify-end pb-3">{shareButton}</div>
       )}
