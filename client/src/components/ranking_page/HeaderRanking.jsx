@@ -50,7 +50,14 @@ function RankingHeader({ data }) {
   const shareImage =
     data.categoryImage || data.coverImage || data.bannerImage || fallbackBanner;
   const normalizedType = String(data.type || "").trim().toLowerCase();
-  const showBannerShare = ["cars", "real estate"].includes(normalizedType);
+  const showBannerShare = [
+    "cars",
+    "real estate",
+    "content creator",
+    "content creators",
+    "contentcreators",
+    "content_creator",
+  ].includes(normalizedType);
   const shareButton = (
     <button
       type="button"
