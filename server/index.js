@@ -14,6 +14,7 @@ const RankingCategory = require("./models/RankingCategory.model.js");
 require("./models/ContentCreatorNominee.model.js");
 const User = require("./models/User.model.js");
 const Listing = require("./models/Listing.model.js");
+const { dealerSlug, getPublicDealers } = require("./utils/publicDealers.js");
 
 // middleware import
 const corsMiddleware = require("./middleware/cors.middleware.js");
@@ -680,6 +681,7 @@ const publicPageDetails = {
   "/returns": ["Returns Policy | Otulia", "Review Otulia's returns and cancellation information."],
   "/cookie-policy": ["Cookie Policy | Otulia", "Learn how Otulia uses cookies and similar technologies."],
   "/contact": ["Contact Otulia", "Contact Otulia about luxury listings, buying, selling or marketplace support."],
+  "/dealers": ["Verified Luxury Dealers | Otulia", "Meet verified luxury dealers on Otulia. Explore established businesses offering exceptional cars, real estate, yachts and more."],
 };
 
 const safePattern = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -706,7 +708,7 @@ const readJournalMetadata = (slug) => {
   return title && description ? { title, description } : null;
 };
 
-const renderPublicPage = async (req, res, { title, description, canonical, assets = [], extraContent = "", noindex = false }) => {
+const renderPublicPage = async (req, res, { title, description, canonical, assets = [], extraContent = "", structuredData = null, noindex = false }) => {
   const indexPath = path.join(distPath, "index.html");
   let html = await fs.promises.readFile(indexPath, "utf8");
   html = html.replace(/<title data-static-head>[^<]*<\/title>/i, `<title data-static-head>${htmlEscape(title)}</title>`);
@@ -733,6 +735,9 @@ const renderPublicPage = async (req, res, { title, description, canonical, asset
   html = html.replace(/<meta\s+(?:data-static-head\s+)?name="robots"\s+content="[^"]*"\s*\/>/i,
     `<meta data-static-head name="robots" content="${noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large"}" />`);
   html = html.replace("</head>", `<link data-static-head rel="canonical" href="${htmlEscape(canonical)}" />\n  </head>`);
+  if (structuredData) {
+    html = html.replace("</head>", `<script type="application/ld+json">${jsonForHtml(structuredData)}</script>\n  </head>`);
+  }
 
   const cards = assets.map((asset) => {
     const category = asset.categoryPath;
@@ -772,7 +777,7 @@ const renderPublicPage = async (req, res, { title, description, canonical, asset
   return res.type("html").send(html);
 };
 
-app.get(/^\/(?:$|shop|rent|community|seller|sellwithus|pricing|about|reviews|faq|blogs|journal|terms|privacy-policy|shipping|returns|cookie-policy|contact|category\/(?:cars|estates|yachts|bikes)|ranking(?:\/(?:cars|realestate|yachts|bikes|contentcreators))?)\/?$/i, async (req, res, next) => {
+app.get(/^\/(?:$|shop|rent|community|seller|sellwithus|pricing|about|reviews|faq|blogs|journal|terms|privacy-policy|shipping|returns|cookie-policy|contact|dealers|category\/(?:cars|estates|yachts|bikes)|ranking(?:\/(?:cars|realestate|yachts|bikes|contentcreators))?)\/?$/i, async (req, res, next) => {
   try {
     const route = req.path.replace(/\/$/, "") || "/";
     let title = publicPageDetails[route]?.[0];
@@ -810,6 +815,32 @@ app.get(/^\/(?:$|shop|rent|community|seller|sellwithus|pricing|about|reviews|faq
       }
     }
     let extraContent = "";
+    let structuredData = null;
+    if (route === "/dealers") {
+      let dealers = [];
+      try {
+        dealers = await getPublicDealers();
+      } catch (error) {
+        console.error("Dealer directory SEO render error:", error);
+      }
+      extraContent = dealers.length
+        ? `<section><h2>Verified luxury businesses</h2>${dealers.map((dealer) => `<article><h3><a href="/dealer/${encodeURIComponent(dealer.slug)}">${htmlEscape(dealer.name)}</a></h3>${dealer.description ? `<p>${htmlEscape(dealer.description)}</p>` : `<p>Explore current luxury listings and business details from ${htmlEscape(dealer.name)} on Otulia.</p>`}${dealer.address ? `<p>${htmlEscape(dealer.address)}</p>` : ""}</article>`).join("")}</section>`
+        : `<section><h2>Our verified dealer network</h2><p>Otulia is building a network of verified luxury businesses. Check back as more dealer profiles and listings are added.</p><p><a href="/sellwithus">Become an Otulia dealer</a></p></section>`;
+      structuredData = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Verified Luxury Dealers on Otulia",
+        description,
+        url: `https://otulia.com${route}`,
+        numberOfItems: dealers.length,
+        itemListElement: dealers.map((dealer, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: dealer.name,
+          url: `https://otulia.com/dealer/${encodeURIComponent(dealer.slug)}`,
+        })),
+      };
+    }
     if (route.startsWith("/ranking")) {
       const categoryFilter = route === "/ranking/contentcreators"
         ? { status: "Active", type: { $in: ["Content Creator", "Content Creators"] } }
@@ -832,7 +863,7 @@ app.get(/^\/(?:$|shop|rent|community|seller|sellwithus|pricing|about|reviews|faq
       extraContent = `<section><h2>Latest guides and stories</h2>${articles.map(([slug, articleTitle, summary]) => `<article><h3><a href="/journal/${slug}">${htmlEscape(articleTitle)}</a></h3><p>${htmlEscape(summary)}</p></article>`).join("")}</section>`;
     }
     const canonical = `https://otulia.com${route}`;
-    return renderPublicPage(req, res, { title, description, canonical, assets: assets.slice(0, 12), extraContent });
+    return renderPublicPage(req, res, { title, description, canonical, assets: assets.slice(0, 12), extraContent, structuredData });
   } catch (error) {
     console.error("Public page HTML error:", error);
     return next(error);
@@ -855,14 +886,24 @@ app.get(/^\/journal\/([^/]+)\/?$/i, async (req, res, next) => {
 
 app.get(/^\/dealer\/([^/]+)\/?$/i, async (req, res, next) => {
   try {
-    const email = decodeURIComponent(req.path.match(/^\/dealer\/([^/]+)\/?$/i)[1]).toLowerCase();
-    const user = await User.findOne({ email }).select("name company profilePicture plan agentDescription createdAt").lean();
+    const identifier = decodeURIComponent(req.path.match(/^\/dealer\/([^/]+)\/?$/i)[1]);
+    let user = await User.findOne({ email: identifier.toLowerCase() })
+      .select("email name company profilePicture plan agentDescription createdAt")
+      .lean();
+    if (!user && !identifier.includes("@")) {
+      const candidates = await User.find({ "company.companyName": { $type: "string", $ne: "" } })
+        .select("email name company profilePicture plan agentDescription createdAt")
+        .lean();
+      user = candidates.find((candidate) => dealerSlug(candidate.company?.companyName) === dealerSlug(identifier));
+    }
+    const email = user?.email || identifier.toLowerCase();
+    const companySearchTerm = user?.company?.companyName || identifier.split("@")[0].replace(/[._-]/g, " ");
     const listingModelsForProfile = [
       ["car", CarAsset], ["estate", EstateAsset], ["bike", BikeAsset], ["yacht", YachtAsset],
       ["", Listing],
     ];
     const matches = await Promise.all(listingModelsForProfile.map(async ([category, Model]) => {
-      const records = await Model.find({ status: "Active", $or: [{ ownerEmail: email }, { "agent.email": email }] })
+      const records = await Model.find({ status: "Active", $or: [{ ownerEmail: email }, { "agent.email": email }, { "agent.company": { $regex: safePattern(companySearchTerm), $options: "i" } }] })
         .select("title description images brand location price isPriceOnRequest type category updatedAt")
         .sort({ updatedAt: -1 }).limit(20).lean();
       return records.map((record) => ({
@@ -878,7 +919,8 @@ app.get(/^\/dealer\/([^/]+)\/?$/i, async (req, res, next) => {
     const name = user?.company?.companyName || user?.name || assets[0]?.agent?.company || "Luxury Asset Dealer";
     const description = String(user?.company?.description || user?.agentDescription || `Explore current luxury listings from ${name} on Otulia.`).replace(/\s+/g, " ").trim().slice(0, 300);
     const title = `${name} | Luxury Listings on Otulia`;
-    return renderPublicPage(req, res, { title, description, canonical: `https://otulia.com/dealer/${encodeURIComponent(email)}`, assets: assets.slice(0, 20) });
+    const profileIdentifier = user?.company?.companyName ? dealerSlug(user.company.companyName) : identifier;
+    return renderPublicPage(req, res, { title, description, canonical: `https://otulia.com/dealer/${encodeURIComponent(profileIdentifier)}`, assets: assets.slice(0, 20) });
   } catch (error) {
     console.error("Dealer profile HTML error:", error);
     return next(error);
@@ -1004,6 +1046,7 @@ app.use(
 
 // routes register
 app.use("/api/auth", authRoutes);
+app.use("/api/dealers", require("./routes/dealers.routes.js"));
 app.use("/api/home", homeRoutes);
 app.use("/api/listings", createListingRoutes); // Routes: /create, /delete/:id
 app.use("/api/listings", listingRoutes); // Routes: /:id
@@ -1067,6 +1110,7 @@ const clientRoutes = new Set([
   "/pricing",
   "/blogs",
   "/ranking",
+  "/dealers",
   "/journal",
   "/login",
   "/signup",

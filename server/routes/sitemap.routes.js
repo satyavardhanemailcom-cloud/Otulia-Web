@@ -32,7 +32,7 @@ const categories = [
 ];
 
 const staticRoutes = [
-    '/', '/shop', '/community', '/rent', '/seller', '/sellwithus', '/pricing',
+    '/', '/shop', '/community', '/rent', '/seller', '/sellwithus', '/pricing', '/dealers',
     '/ranking', '/ranking/cars', '/ranking/realestate', '/ranking/yachts', '/ranking/bikes', '/ranking/contentcreators',
     '/category/cars', '/category/estates', '/category/yachts', '/category/bikes', '/about', '/reviews', '/faq', '/blogs',
     '/journal', '/terms', '/privacy-policy', '/shipping', '/returns', '/cookie-policy',

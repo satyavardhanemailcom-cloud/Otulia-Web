@@ -65,6 +65,11 @@ const Footer = () => {
       page: "Premium Membership",
       navigate: "/pricing",
     },
+    {
+      id: 4,
+      page: "Dealers",
+      navigate: "/dealers",
+    },
   ];
 
   const social = [

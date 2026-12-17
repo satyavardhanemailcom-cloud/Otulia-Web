@@ -46,6 +46,7 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const DocumentViewer = lazy(() => import("./pages/DocumentViewer"));
 const ContentManagement = lazy(() => import("./pages/ContentManagement"));
 const DealerProfile = lazy(() => import("./pages/DealerProfile"));
+const DealersDirectory = lazy(() => import("./pages/DealersDirectory"));
 const SellWithUs = lazy(() => import("./pages/SellWithUs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const DynamicCarBrandPage = lazy(() => import("./pages/listings/DynamicCarBrandPage"));
@@ -269,6 +270,7 @@ function App() {
           <Route path="/" element={<Home />} />
 
           <Route path="/shop" element={<Shop />} />
+          <Route path="/dealers" element={<DealersDirectory />} />
           <Route path="/compare/cars" element={<CompareCars />} />
           <Route path="/community" element={<Community />} />
           <Route path="/rent" element={<Rent />} />
