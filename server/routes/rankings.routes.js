@@ -18,6 +18,12 @@ const Comment = require("../models/Comment.model");
 const RankingNomination = require("../models/RankingNomination.model");
 const { CREATOR_STATS_LOOKUP } = require("../data/contentCreatorsData");
 
+const publicVoteCount = (nominee, includeDemoVotes) =>
+    (Number(nominee?.votes) || 0) + (includeDemoVotes ? (Number(nominee?.fakeVotes) || 0) : 0);
+
+const shouldIncludeDemoVotes = (category, nominees = []) =>
+    Boolean(category.includeDemoVotes || nominees.some((nominee) => Number(nominee?.fakeVotes) > 0));
+
 const nomineeModelMap = {
     'CarNominee': CarNominee,
     'EstateNominee': EstateNominee,
@@ -570,20 +576,21 @@ router.get("/category/:slug", async (req, res) => {
             ? (category.assetNominees || [])
             : (category.dealerNominees || []);
             
-        const includeDemo = Boolean(category.includeDemoVotes);
+        // CMS-managed fake votes are promotional totals and should appear in
+        // public rankings as soon as a nominee has a non-zero fakeVotes value.
+        // The category flag still supports explicitly including them before values are set.
+        const includeDemo = shouldIncludeDemoVotes(category, nominees);
 
-        // Sort nominees by public vote count descending (genuine votes by default; demo votes only if enabled)
+        // Sort by the same combined public total returned for display.
         const sortedNominees = [...nominees].sort((a, b) => {
-            const bVotes = (b.votes || 0) + (includeDemo ? (b.fakeVotes || 0) : 0);
-            const aVotes = (a.votes || 0) + (includeDemo ? (a.fakeVotes || 0) : 0);
-            return bVotes - aVotes;
+            return publicVoteCount(b, includeDemo) - publicVoteCount(a, includeDemo);
         });
         
         // Map ranks
         const rankedNominees = sortedNominees.map((n, index) => {
             const realVotes = n.votes || 0;
             const fakeVotes = n.fakeVotes || 0;
-            const totalVotes = includeDemo ? (realVotes + fakeVotes) : realVotes;
+            const totalVotes = publicVoteCount(n, includeDemo);
             const keyDetails = n.keyDetails || {};
             const resolved = resolveCreatorFollowers(n);
 
@@ -660,7 +667,7 @@ router.get("/category/:slug", async (req, res) => {
             icon: category.icon || '',
             nomineeLimit: category.nomineeLimit || 10,
             allowMultipleVotes: category.allowMultipleVotes !== undefined ? category.allowMultipleVotes : true,
-            includeDemoVotes: Boolean(category.includeDemoVotes),
+            includeDemoVotes: includeDemo,
             featuredCategory: category.featuredCategory !== undefined ? category.featuredCategory : true,
             categoryColor: category.categoryColor || '#6366F1',
             nominees: rankedNominees,
@@ -786,16 +793,15 @@ router.post("/vote", authMiddleware, async (req, res) => {
         });
 
         const newVotesToday = votesCastToday + 1;
-        const totalNomineeVotes = category.includeDemoVotes
-            ? (nominee.votes || 0) + (nominee.fakeVotes || 0)
-            : (nominee.votes || 0);
+        const includeDemo = shouldIncludeDemoVotes(category, [nominee]);
+        const totalNomineeVotes = publicVoteCount(nominee, includeDemo);
 
         res.json({ 
             success: true, 
             message: "Vote cast successfully", 
             votes: totalNomineeVotes,
             realVotes: nominee.votes,
-            fakeVotes: nominee.fakeVotes || 0,
+            fakeVotes: Number(nominee.fakeVotes) || 0,
             votesToday: newVotesToday,
             votesRemaining: Math.max(0, 3 - newVotesToday)
         });
