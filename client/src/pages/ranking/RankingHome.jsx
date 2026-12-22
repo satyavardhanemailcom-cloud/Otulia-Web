@@ -344,6 +344,8 @@ function RankingHome() {
           setVotesToday(data.votesToday || 3 - data.votesRemaining);
           saveLocalDailyVotes(data.votesToday || 3 - data.votesRemaining);
         }
+        // Let the comments section re-check its unlock status
+        window.dispatchEvent(new Event("rankings:vote-cast"));
       } else {
         console.warn("Vote API warning:", data.error);
         if (data.votesRemaining !== undefined) {

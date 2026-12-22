@@ -831,6 +831,39 @@ const mapComment = (c) => ({
 });
 
 /**
+ * COMMENT UNLOCK RULE: USER MUST HAVE VOTED ON 3 DIFFERENT DAYS
+ * Days are counted using the server's local midnight, same as the daily vote limit.
+ */
+const COMMENT_UNLOCK_VOTING_DAYS = 3;
+
+const getVotingDaysCount = async (userId) => {
+    const logs = await VoteLog.find({ userId }).select("createdAt").lean();
+    const days = new Set(logs.map((log) => new Date(log.createdAt).toDateString()));
+    return days.size;
+};
+
+const getCommentAccess = async (userId) => {
+    const votingDays = await getVotingDaysCount(userId);
+    return {
+        votingDays: Math.min(votingDays, COMMENT_UNLOCK_VOTING_DAYS),
+        requiredDays: COMMENT_UNLOCK_VOTING_DAYS,
+        unlocked: votingDays >= COMMENT_UNLOCK_VOTING_DAYS,
+    };
+};
+
+/**
+ * GET COMMENT ACCESS FOR CURRENT USER
+ */
+router.get("/comment-access", authMiddleware, async (req, res) => {
+    try {
+        res.json(await getCommentAccess(req.user.id));
+    } catch (err) {
+        console.error("GET comment-access error:", err);
+        res.status(500).json({ error: "FETCH_COMMENT_ACCESS_FAILED" });
+    }
+});
+
+/**
  * GET ALL COMMENTS FOR A NOMINEE (OLDEST FIRST, CLIENT SORTS FOR DISPLAY)
  */
 router.get("/comments/:nomineeId", async (req, res) => {
@@ -855,6 +888,11 @@ router.post("/comments", authMiddleware, async (req, res) => {
 
         if (!nomineeId || !text || !text.trim()) {
             return res.status(400).json({ error: "TEXT_REQUIRED" });
+        }
+
+        const access = await getCommentAccess(req.user.id);
+        if (!access.unlocked) {
+            return res.status(403).json({ error: "COMMENTS_LOCKED", ...access });
         }
 
         if (parentCommentId) {

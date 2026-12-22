@@ -5,6 +5,7 @@ import { useSnackbar } from "../../contexts/SnackbarContext";
 import {
   FiChevronDown,
   FiChevronUp,
+  FiLock,
   FiMoreVertical,
   FiThumbsUp,
 } from "react-icons/fi";
@@ -167,6 +168,7 @@ export default function NomineeComments({ nomineeId, categoryId }) {
   const [openMenuId, setOpenMenuId] = useState(null);
   const [likingId, setLikingId] = useState(null);
   const [expandedReplies, setExpandedReplies] = useState({});
+  const [commentAccess, setCommentAccess] = useState(null); // { votingDays, requiredDays, unlocked }
 
   const toggleReplies = (commentId) => {
     setExpandedReplies((prev) => ({
@@ -217,6 +219,47 @@ export default function NomineeComments({ nomineeId, categoryId }) {
     };
   }, [nomineeId]);
 
+  // Comments unlock after the user has voted on 3 different days
+  useEffect(() => {
+    if (!token) {
+      setCommentAccess(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const loadAccess = async () => {
+      try {
+        const res = await fetch("/api/rankings/comment-access", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await res.json();
+        if (!cancelled && res.ok) setCommentAccess(data);
+      } catch {
+        // keep whatever we have
+      }
+    };
+
+    loadAccess();
+    window.addEventListener("rankings:vote-cast", loadAccess);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("rankings:vote-cast", loadAccess);
+    };
+  }, [token]);
+
+  const isUnlocked = !!commentAccess?.unlocked;
+  const requiredDays = commentAccess?.requiredDays || 3;
+  const votingDays = commentAccess?.votingDays || 0;
+  const daysLeft = Math.max(0, requiredDays - votingDays);
+
+  const requireUnlocked = () => {
+    if (isUnlocked) return true;
+    showSnackbar(
+      `Vote on ${requiredDays} different days to unlock comments (${votingDays}/${requiredDays})`,
+    );
+    return false;
+  };
+
   useEffect(() => {
     const closeMenus = () => {
       setOpenMenuId(null);
@@ -266,6 +309,17 @@ export default function NomineeComments({ nomineeId, categoryId }) {
         }),
       });
       const data = await res.json();
+      if (res.status === 403 && data.error === "COMMENTS_LOCKED") {
+        setCommentAccess({
+          votingDays: data.votingDays,
+          requiredDays: data.requiredDays,
+          unlocked: false,
+        });
+        showSnackbar(
+          `Vote on ${data.requiredDays} different days to unlock comments (${data.votingDays}/${data.requiredDays})`,
+        );
+        return false;
+      }
       if (!res.ok) throw new Error(data.error);
       setComments((prev) => [...prev, data.comment]);
       return true;
@@ -279,6 +333,7 @@ export default function NomineeComments({ nomineeId, categoryId }) {
 
   const handlePostMain = async () => {
     if (!requireAuth("comment")) return;
+    if (!requireUnlocked()) return;
     const posted = await submitComment("main", null, text);
     if (posted) {
       setText("");
@@ -289,6 +344,7 @@ export default function NomineeComments({ nomineeId, categoryId }) {
 
   const openReply = (c) => {
     if (!requireAuth("reply")) return;
+    if (!requireUnlocked()) return;
     setReplyTo({ id: c._id, name: c.user?.name || "user" });
     setReplyText("");
     setOpenMenuId(null);
@@ -708,7 +764,46 @@ export default function NomineeComments({ nomineeId, categoryId }) {
 
       {/* Comment composer */}
       <div className="mt-3 px-4 pb-3">
-        {token && user ? (
+        {token && user && !isUnlocked ? (
+          <div className="flex items-start gap-3 rounded-lg border border-[#272727] px-4 py-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#272727] text-[#D6A125]">
+              <FiLock className="h-4 w-4" />
+            </div>
+            <div className="flex-1 min-w-0">
+              {commentAccess ? (
+                <>
+                  <p className="text-[14px] font-medium text-[#F1F1F1]">
+                    Comments unlock after {requiredDays} days of voting
+                  </p>
+                  <p className="text-[12px] text-[#AAAAAA] mt-0.5">
+                    {daysLeft === 1
+                      ? "Vote on 1 more day to join the discussion."
+                      : `Vote on ${daysLeft} more days to join the discussion.`}
+                  </p>
+                  <div className="flex items-center gap-3 mt-2.5">
+                    <div className="flex flex-1 gap-1.5">
+                      {Array.from({ length: requiredDays }).map((_, i) => (
+                        <div
+                          key={i}
+                          className={`h-1.5 flex-1 rounded-full ${
+                            i < votingDays ? "bg-[#D6A125]" : "bg-[#272727]"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[12px] font-medium text-[#AAAAAA] shrink-0">
+                      {votingDays}/{requiredDays} days
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <p className="text-[14px] text-[#AAAAAA] py-2">
+                  Checking comment access...
+                </p>
+              )}
+            </div>
+          </div>
+        ) : token && user ? (
           <div className="flex items-start gap-3">
             <Avatar
               name={user.name}

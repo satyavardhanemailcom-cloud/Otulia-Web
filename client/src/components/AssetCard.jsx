@@ -180,7 +180,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
       }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`group relative flex flex-col bg-white border border-black/12 ${listingStyle === 'marketplace' ? 'rounded-xl shadow-sm transition-shadow hover:shadow-lg' : ''}`}
+      className={`group relative flex flex-col bg-white border border-black/12 transition-[border-color,box-shadow] dark:bg-[#1a1a1d]! dark:border-white/[0.07]! dark:shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_12px_32px_-12px_rgba(0,0,0,0.7)] dark:hover:border-white/[0.16]! ${listingStyle === 'marketplace' ? 'rounded-xl shadow-sm hover:shadow-lg' : ''}`}
       style={{
         width: "100%",
         maxWidth: "595px",
@@ -193,8 +193,11 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
         <img
           src={optimizeCloudinaryUrl(item.images?.[0] || item.image, 800)}
           alt={item.title}
-          className={`w-full h-full object-cover transition-transform duration-700 ease-out ${isHovered ? "scale-105" : "scale-100"}`}
+          className={`w-full h-full object-cover transition-[transform,filter] duration-700 ease-out dark:brightness-[0.9] dark:group-hover:brightness-100 ${isHovered ? "scale-105" : "scale-100"}`}
         />
+
+        {/* Dark mode: soft fade so bright studio floors blend into the card body */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-1/4 bg-gradient-to-t from-black/30 to-transparent dark:block" />
 
         {/* TOP LEFT BADGES */}
         <div
@@ -223,13 +226,13 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
             </div>
           )}
           {item.tag && (
-            <div className="self-start rounded-md bg-white px-[1.7cqi] py-[1cqi] text-center text-[1.5cqi] font-bold uppercase tracking-[0.1em] text-[#1a1a1a] shadow-lg">
+            <div className="self-start rounded-md bg-white px-[1.7cqi] py-[1cqi] text-center text-[1.5cqi] font-bold uppercase tracking-[0.1em] text-[#1a1a1a] shadow-lg dark:bg-black/60! dark:text-white! dark:ring-1 dark:ring-inset dark:ring-white/15 dark:backdrop-blur-md">
               {item.tag}
             </div>
           )}
           {item.type === "Rent" && (
             <div
-              className="bg-[#1a1a1a] text-white font-bold rounded-md uppercase tracking-[0.1em] shadow-lg text-center"
+              className="bg-[#1a1a1a] text-white font-bold rounded-md uppercase tracking-[0.1em] shadow-lg text-center dark:bg-black/60 dark:ring-1 dark:ring-inset dark:ring-white/15 dark:backdrop-blur-md"
               style={{
                 fontSize: "1.5cqi" /* text-[9px] */,
                 padding: "1cqi 1.7cqi" /* px-2.5 py-1.5 */,
@@ -240,7 +243,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
           )}
           {item.videoUrl && category !== "estate" && (
             <div
-              className="bg-[#1a1a1a] text-white font-bold rounded-md uppercase tracking-[0.1em] shadow-lg flex items-center"
+              className="bg-[#1a1a1a] text-white font-bold rounded-md uppercase tracking-[0.1em] shadow-lg flex items-center dark:bg-black/60 dark:ring-1 dark:ring-inset dark:ring-white/15 dark:backdrop-blur-md"
               style={{
                 fontSize: "1.5cqi" /* text-[9px] */,
                 padding: "1cqi 1.7cqi" /* px-2.5 py-1.5 */,
@@ -262,7 +265,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
         {/* TOP RIGHT FAVORITE */}
         <button
           onClick={handleHeartClick}
-          className="absolute z-10 bg-white rounded-full shadow-md hover:bg-gray-50 transition-all transform hover:scale-110 flex items-center justify-center"
+          className="absolute z-10 bg-white rounded-full shadow-md hover:bg-gray-50 transition-all transform hover:scale-110 flex items-center justify-center dark:bg-black/55! dark:hover:bg-black/75! dark:ring-1 dark:ring-inset dark:ring-white/15 dark:backdrop-blur-md"
           style={{
             top: "2.7cqi" /* top: 4 (16px) */,
             right: "2.7cqi" /* right: 4 (16px) */,
@@ -279,7 +282,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
         {user?.role === "admin" && (
           <button
             onClick={handleDeleteClick}
-            className="absolute z-10 bg-white/90 hover:bg-red-600 group/btn rounded-full shadow-md transition-all duration-300 transform hover:scale-110 flex items-center justify-center border border-red-200"
+            className="absolute z-10 bg-white/90 hover:bg-red-600 group/btn rounded-full shadow-md transition-all duration-300 transform hover:scale-110 flex items-center justify-center border border-red-200 dark:bg-black/55! dark:hover:bg-red-600! dark:border-red-400/40! dark:backdrop-blur-md"
             style={{
               bottom: "2.7cqi",
               right: "2.7cqi",
@@ -288,7 +291,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
             title="Delete Asset"
           >
             <FiTrash2
-              className="text-red-600 group-hover/btn:text-white transition-colors duration-200"
+              className="text-red-600 group-hover/btn:text-white transition-colors duration-200 dark:text-red-400"
               style={{ width: "3cqi", height: "3cqi" }}
             />
           </button>
@@ -297,7 +300,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
 
       {/* CONTENT AREA */}
       <div
-        className="flex flex-col flex-1 bg-white"
+        className="flex flex-col flex-1 bg-white dark:bg-transparent!"
         style={{
           width: "100%",
           padding: "3.4cqi 4cqi 1.2cqi" /* Reduced bottom padding */,
@@ -321,7 +324,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500 sm:text-sm">
                 {[item.specification?.yearOfConstruction, item.keySpecifications?.power || item.specification?.power, item.specification?.transmission, item.specification?.mileage]
                   .filter(Boolean)
-                  .map((spec, index, values) => <React.Fragment key={`${spec}-${index}`}><span>{spec}</span>{index < values.length - 1 && <span className="text-gray-300">·</span>}</React.Fragment>)}
+                  .map((spec, index, values) => <React.Fragment key={`${spec}-${index}`}><span>{spec}</span>{index < values.length - 1 && <span className="text-gray-300 dark:text-white/25">·</span>}</React.Fragment>)}
               </div>
               <div className="flex items-center gap-1.5 text-xs text-gray-500 sm:text-sm">
                 <FiMapPin className="shrink-0 text-gray-500" />
@@ -378,13 +381,12 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
               {/* PROPERTY DETAILS */}
               <div>
                 <div
-                  className="flex items-center tracking-[0.1px]"
+                  className="flex items-center tracking-[0.1px] text-[#999999] dark:text-[#b4b2ad]"
                   style={{
                     fontFamily: "'Inter', sans-serif",
                     fontWeight: 400,
                     fontSize: "2.35cqi" /* fontSize: "14px" */,
                     lineHeight: "1.4",
-                    color: "#999999",
                     gap: "1.35cqi" /* gap-2 (8px) */,
                   }}
                 >
@@ -395,7 +397,6 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
                         {index < specs_list.length - 1 && (
                           <div
                             style={{
-                              color: "#999999",
                               fontWeight: "bold",
                               opacity: 0.5,
                             }}
@@ -445,7 +446,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
 
                 {category === "estate" && has3PercentPriceDeduction && (
                   <span
-                    className="text-[#047857] font-semibold inline-flex items-center shrink-0"
+                    className="text-[#047857] dark:text-emerald-400 font-semibold inline-flex items-center shrink-0"
                     style={{
                       fontFamily: "'Inter', sans-serif",
                       fontSize: "1.85cqi",
@@ -459,13 +460,12 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
               {/* PROPERTY DETAILS */}
               <div>
                 <div
-                  className="flex items-center tracking-[0.1px]"
+                  className="flex items-center tracking-[0.1px] text-[#999999] dark:text-[#b4b2ad]"
                   style={{
                     fontFamily: "'Inter', sans-serif",
                     fontWeight: 400,
                     fontSize: "2.35cqi" /* fontSize: "14px" */,
                     lineHeight: "1.4",
-                    color: "#999999",
                     gap: "1.35cqi" /* gap-2 (8px) */,
                   }}
                 >
@@ -476,7 +476,6 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
                         {index < specs_list.length - 1 && (
                           <div
                             style={{
-                              color: "#999999",
                               fontWeight: "bold",
                               opacity: 0.5,
                             }}
@@ -515,13 +514,12 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
           {/* LOCATION */}
           {!(category === "car" && listingStyle === 'marketplace') && <div>
             <span
-              className="truncate block"
+              className="truncate block text-[#888888] dark:text-[#9a9893]"
               style={{
                 fontFamily: "'Inter', sans-serif",
                 fontWeight: 400,
                 fontSize: "1.76cqi" /* fontSize: "10.5px" */,
                 lineHeight: "100%",
-                color: "#888888",
               }}
             >
               {item.location}
@@ -539,7 +537,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
                 navigate(dealerUrl(item.agent?.company || item.agent?.name, dealerEmail));
               }
             }}
-            className="mt-auto border-t border-[#eeeeee] flex items-center justify-between cursor-pointer group/dealer"
+            className="mt-auto border-t border-[#eeeeee] dark:border-white/[0.07]! flex items-center justify-between cursor-pointer group/dealer"
             style={{
               paddingTop: "1.6cqi",
             }}
@@ -551,7 +549,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
                 <img
                   src={optimizeCloudinaryUrl(item.agent.companyLogo, 200)}
                   alt={item.agent?.company || item.agent?.name || "Dealer"}
-                  className="w-auto object-contain shrink-0"
+                  className="w-auto object-contain shrink-0 dark:rounded-[4px] dark:brightness-[0.88]"
                   style={{
                     height: "6.169cqi",
                     maxHeight: "38px",
@@ -570,7 +568,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
 
               {/* Verified Dealer Badge */}
               <span
-                className="inline-flex items-center rounded-full font-medium bg-[#F3F4F6] text-[#71717A] dark:text-white tracking-tight shrink-0 select-none"
+                className="inline-flex items-center rounded-full font-medium bg-[#F3F4F6] text-[#71717A] tracking-tight shrink-0 select-none dark:bg-white/[0.06]! dark:text-[#d6d4cf] dark:ring-1 dark:ring-inset dark:ring-white/10"
                 style={{
                   fontSize: "1.68cqi",
                   padding: "0.35cqi 1.4cqi",
@@ -582,7 +580,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
 
             {/* Right Side: Circular Arrow Button */}
             <div
-              className="rounded-full border border-gray-200 flex items-center justify-center text-gray-700 group-hover/dealer:border-black group-hover/dealer:bg-gray-50 transition-all shrink-0 ml-auto"
+              className="rounded-full border border-gray-200 flex items-center justify-center text-gray-700 group-hover/dealer:border-black group-hover/dealer:bg-gray-50 transition-all shrink-0 ml-auto dark:border-white/15! dark:text-[#d6d4cf]! dark:group-hover/dealer:border-white! dark:group-hover/dealer:bg-white! dark:group-hover/dealer:text-[#111111]!"
               style={{
                 width: "5.5cqi",
                 height: "5.5cqi",
@@ -611,7 +609,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
           </div>
         ) : (
           <div
-            className="mt-auto border-t border-[#eeeeee] flex items-center justify-between"
+            className="mt-auto border-t border-[#eeeeee] dark:border-white/[0.07]! flex items-center justify-between"
             style={{
               paddingTop: "1.6cqi",
             }}
@@ -622,7 +620,7 @@ const AssetCard = ({ item, listingStyle = 'default' }) => {
                 <img
                   src={optimizeCloudinaryUrl(item.agent.companyLogo, 200)}
                   alt="Company"
-                  className="w-auto object-contain shrink-0"
+                  className="w-auto object-contain shrink-0 dark:rounded-[4px] dark:brightness-[0.88]"
                   style={{
                     height: category === "estate" ? "6.169cqi" : "4.7cqi",
                   }}

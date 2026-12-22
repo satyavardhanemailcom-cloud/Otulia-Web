@@ -20,6 +20,18 @@ import mercedesLogo from "../../../../assets/car_brands/Mercedes-Benz.webp";
 import porscheLogo from "../../../../assets/car_brands/Porsche.webp";
 import lamborghiniLogo from "../../../../assets/car_brands/lamborghini.webp";
 
+// Dark mode logos (white monochrome, transparent background)
+import astonMartinLogoDark from "../../../../assets/car_brands/dark/Aston_Martin_Wings.webp";
+import audiLogoDark from "../../../../assets/car_brands/dark/Audi.webp";
+import bmwLogoDark from "../../../../assets/car_brands/dark/BMW.webp";
+import bugattiLogoDark from "../../../../assets/car_brands/dark/Bugatti.webp";
+import ferrariLogoDark from "../../../../assets/car_brands/dark/Ferrari.webp";
+import koenigseggLogoDark from "../../../../assets/car_brands/dark/Koenigsegg_Automotive_AB.webp";
+import lexusLogoDark from "../../../../assets/car_brands/dark/Lexus.webp";
+import mercedesLogoDark from "../../../../assets/car_brands/dark/Mercedes-Benz.webp";
+import porscheLogoDark from "../../../../assets/car_brands/dark/Porsche.webp";
+import lamborghiniLogoDark from "../../../../assets/car_brands/dark/lamborghini.webp";
+
 const Cars_Section = () => {
   const carTagOptions = ["Exclusive", "Rare", "Limited Edition", "Track Spec"];
   const [list, setlist] = useState([]);
@@ -157,51 +169,61 @@ const Cars_Section = () => {
       id: 1,
       name: "Bugatti",
       logo: bugattiLogo,
+      logoDark: bugattiLogoDark,
     },
     {
       id: 2,
       name: "Mercedes-Benz",
       logo: mercedesLogo,
+      logoDark: mercedesLogoDark,
     },
     {
       id: 3,
       name: "BMW",
       logo: bmwLogo,
+      logoDark: bmwLogoDark,
     },
     {
       id: 4,
       name: "Aston Martin",
       logo: astonMartinLogo,
+      logoDark: astonMartinLogoDark,
     },
     {
       id: 5,
       name: "Audi",
       logo: audiLogo,
+      logoDark: audiLogoDark,
     },
     {
       id: 6,
       name: "Porsche",
       logo: porscheLogo,
+      logoDark: porscheLogoDark,
     },
     {
       id: 7,
       name: "Lexus",
       logo: lexusLogo,
+      logoDark: lexusLogoDark,
     },
     {
       id: 8,
       name: "Koenigsegg",
       logo: koenigseggLogo,
+      logoDark: koenigseggLogoDark,
     },
     {
       id: 9,
       name: "Ferrari",
       logo: ferrariLogo,
+      logoDark: ferrariLogoDark,
     },
     {
       id: 10,
       name: "Lamborghini",
       logo: lamborghiniLogo,
+      logoDark: lamborghiniLogoDark,
     },
   ];
 
@@ -241,7 +263,13 @@ const Cars_Section = () => {
                     src={item.logo}
                     alt={item.name}
                     onClick={() => handleBrandClick(item.name)}
-                    className="h-10 md:h-20 w-auto object-contain cursor-pointer mix-blend-multiply dark:mix-blend-normal dark:bg-white dark:rounded-xl dark:p-2"
+                    className="h-10 md:h-20 w-auto object-contain cursor-pointer mix-blend-multiply dark:hidden"
+                  />
+                  <img
+                    src={item.logoDark}
+                    alt={item.name}
+                    onClick={() => handleBrandClick(item.name)}
+                    className="hidden dark:block h-10 md:h-20 w-auto max-w-full object-contain cursor-pointer opacity-90 transition-opacity duration-200 hover:opacity-100"
                   />
                 </div>
               ))}
