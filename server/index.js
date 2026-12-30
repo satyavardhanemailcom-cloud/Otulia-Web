@@ -1051,7 +1051,6 @@ app.use("/api/home", homeRoutes);
 app.use("/api/listings", createListingRoutes); // Routes: /create, /delete/:id
 app.use("/api/listings", listingRoutes); // Routes: /:id
 app.use("/api/assets", assetsRoutes);
-app.use("/api/test", require("./routes/test.routes.js"));
 app.use("/api/trending", trendingRoutes);
 app.use("/api/popular", popularRoutes);
 app.use("/api/seller", sellerRoutes);
