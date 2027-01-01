@@ -1,12 +1,12 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
+import seoOverrides from '../data/seoOverrides.json';
+import { listingPlace, listingPriceText, listingSearchTitle, listingSearchDescription } from '../utils/listingSeo';
 
 export const BRAND_TITLE = 'Otulia | Luxury Cars, Real Estate & Yachts Marketplace';
 const DEFAULT_DESCRIPTION =
   'Otulia is the global luxury marketplace to buy and sell luxury cars, real estate, yachts and bikes from verified dealers and private sellers.';
-const DEFAULT_KEYWORDS =
-  'luxury assets, luxury cars, yachts for sale, luxury real estate, exclusive bikes, otulia, buy luxury assets, sell luxury assets, luxury marketplace';
 const DEFAULT_IMAGE = 'https://otulia.com/images/exclusive_club_bg.jpg';
 const DEFAULT_URL = 'https://otulia.com';
 
@@ -109,7 +109,6 @@ const toNumericPrice = (value) => {
 export default function SEO({
   title,
   description,
-  keywords,
   name = 'Otulia',
   type = 'website',
   image,
@@ -137,26 +136,30 @@ export default function SEO({
   const productName = brandAndModel
     ? `${productYear && !brandAndModel.includes(String(productYear)) ? `${productYear} ` : ''}${brandAndModel}`
     : productData?.title || title || 'Luxury listing';
-  const listingPurpose = productData?.type === 'Rent' ? 'for rent' : 'for sale';
-  const seoTitle = productData
-    ? `${productName} ${listingPurpose}${productData.location ? ` in ${productData.location}` : ''} | Otulia`
+  // Listing title/description formula lives in utils/listingSeo.js (shared with the server render).
+  const listingPlaceName = productData
+    ? listingPlace({ location: productData.location, city: specification.city, country: specification.country })
+    : '';
+  const computedTitle = productData
+    ? listingSearchTitle({ name: productName, type: productData.type, place: listingPlaceName })
     : title
       ? (/\botulia\b/i.test(title) ? title : `${title} | Otulia`)
       : BRAND_TITLE;
-  const productDescription = productData
-    ? [
-        `${productName} ${listingPurpose}${productData.location ? ` in ${productData.location}` : ''}.`,
-        productBrand && !productName.toLowerCase().includes(String(productBrand).toLowerCase()) ? productBrand : null,
-        productModel && !productName.toLowerCase().includes(String(productModel).toLowerCase()) ? productModel : null,
-        productYear && !productName.includes(String(productYear)) ? productYear : null,
-        productData.isPriceOnRequest
-          ? 'Price on request.'
-          : toNumericPrice(productData.price) > 0
-            ? `Price: USD ${toNumericPrice(productData.price).toLocaleString('en-US')}.`
-            : null,
-        description || DEFAULT_DESCRIPTION,
-      ].filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 300)
+  const computedDescription = productData
+    ? listingSearchDescription({
+        name: productName,
+        type: productData.type,
+        place: listingPlaceName,
+        priceText: listingPriceText(productData),
+        description: description || productData.description || DEFAULT_DESCRIPTION,
+      })
     : description || DEFAULT_DESCRIPTION;
+
+  // Search-only title/description overrides per path (client/src/data/seoOverrides.json,
+  // also read by the server render). Visible page copy is unchanged.
+  const seoOverride = productData ? null : seoOverrides[new URL(resolvedUrl).pathname];
+  const seoTitle = seoOverride?.title || computedTitle;
+  const productDescription = seoOverride?.description || computedDescription;
 
   // Product Schema for Assets
   let productSchema = null;
@@ -168,7 +171,10 @@ export default function SEO({
     const numericPrice = toNumericPrice(productData.price);
     const onRequest = productData.isPriceOnRequest === true;
 
-    productSchema = numericPrice > 0 && !onRequest && productData.type !== 'Rent' && productData.images?.length ? {
+    // Match the server render (server/index.js /asset route): only active, priced
+    // sale listings carry a Product offer. Sold, rented and draft listings get none.
+    const isActive = !productData.status || productData.status === 'Active';
+    productSchema = isActive && numericPrice > 0 && !onRequest && productData.type !== 'Rent' && productData.images?.length ? {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: productData.title,
@@ -227,7 +233,6 @@ export default function SEO({
       {/* Standard metadata tags */}
       <title>{seoTitle}</title>
       <meta name="description" content={productDescription} />
-      <meta name="keywords" content={keywords || DEFAULT_KEYWORDS} />
       <meta
         name="robots"
         content={

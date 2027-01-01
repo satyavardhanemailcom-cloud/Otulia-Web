@@ -68,7 +68,7 @@ const Category_Navbar_Mobile = ({ navLinks }) => {
                 </Link>
 
                 <div className="border-t border-gray-200 pt-4 flex flex-col gap-2">
-                  <Link to="/listings" className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100">
+                  <Link to="/account/listings" className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100">
                     <FiGrid className="text-lg" />
                     <span>My Listings</span>
                   </Link>

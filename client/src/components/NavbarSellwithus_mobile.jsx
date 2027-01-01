@@ -52,7 +52,7 @@ const NavbarSellwithus_mobile = () => {
 
                 <div className="border-t border-gray-200 pt-4 flex flex-col gap-2">
                   <Link
-                    to="/listings"
+                    to="/account/listings"
                     className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100"
                   >
                     <FiGrid className="text-lg" />

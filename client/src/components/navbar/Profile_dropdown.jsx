@@ -117,7 +117,7 @@ const ProfileDropdown = ({ isDark }) => {
             </Link>
 
             <Link
-              to="/listings"
+              to="/account/listings"
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 px-5 py-3 text-[13px] text-gray-600 hover:bg-gray-50 transition-colors uppercase  font-normal"
             >

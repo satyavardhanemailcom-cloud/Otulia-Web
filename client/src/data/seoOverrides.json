@@ -1,0 +1,22 @@
+{
+  "/ranking/cars/most-reliable-supercars-of-all-time": {
+    "title": "Most Reliable Supercars of All Time, Ranked | Otulia",
+    "description": "See which supercars enthusiasts rate as the most reliable ever built, ranked by live community votes on Otulia. Compare the contenders and vote for your pick."
+  },
+  "/ranking/cars/best-hyper-cars-of-all-time": {
+    "title": "Best Hypercars of All Time, Ranked by Votes | Otulia",
+    "description": "The greatest hypercars ever made, ranked by live community votes. See which models lead the list, explore examples for sale and cast your vote on Otulia."
+  },
+  "/listings/pagani": {
+    "title": "Pagani for Sale | New & Pre-Owned Hypercars | Otulia",
+    "description": "Browse Pagani hypercars for sale from verified dealers and private sellers worldwide. Compare prices, specs and locations, and contact sellers directly on Otulia."
+  },
+  "/listings/koenigsegg": {
+    "title": "Koenigsegg for Sale | New & Pre-Owned Hypercars | Otulia",
+    "description": "Browse Koenigsegg hypercars for sale from verified dealers and private sellers worldwide. Compare prices, specs and locations, and contact sellers on Otulia."
+  },
+  "/listings/bugatti": {
+    "title": "Used & New Bugatti for Sale Worldwide | Otulia",
+    "description": "Find new and pre-owned Bugatti cars for sale from verified dealers and private sellers worldwide. Compare prices and specs, and contact sellers directly on Otulia."
+  }
+}

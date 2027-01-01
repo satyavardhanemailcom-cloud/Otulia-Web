@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 // Standard import for Home to ensure fast initial paint
 import Home from "./pages/Home";
@@ -325,7 +325,9 @@ function App() {
           {/* User routes */}
           <Route path="/profile" element={<Profile />} />
           <Route path="/success" element={<Success />} />
-          <Route path="/listings" element={<MyListings />} />
+          <Route path="/account/listings" element={<MyListings />} />
+          {/* Old private URL; /listings/* is reserved for public landing pages. */}
+          <Route path="/listings" element={<Navigate to="/account/listings" replace />} />
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/admin" element={<AdminDashboard />} />

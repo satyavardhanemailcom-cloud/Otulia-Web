@@ -7,11 +7,11 @@
 User-agent: *
 Disallow: /admin/
 Disallow: /admin
-Content-Signal: search=yes, ai-train=no
+Content-Signal: search=yes, ai-train=yes
 # User/account pages use a noindex meta tag. They remain crawlable so search
 # engines can see that directive and remove previously discovered URLs.
 
-# ---- AI retrieval bots (allowed for search / citation, NOT for training) ---
+# ---- AI retrieval bots (search / citation) --------------------------------
 # OpenAI retrieval bot (ChatGPT search, browse with Bing integration).
 User-agent: OAI-SearchBot
 Allow: /
@@ -50,12 +50,8 @@ Allow: /
 User-agent: Kagi-Fugu
 Allow: /
 
-# Common Crawl — feeds many open training corpora.
-User-agent: CCBot
-Allow: /
-
 # ---- AI training bots ------------------------------------------------------
-# These agents are allowed to access public site content.
+# Policy: public content may be used for AI training (ai-train=yes above).
 User-agent: Google-Extended
 Allow: /
 
@@ -65,7 +61,11 @@ Allow: /
 User-agent: ClaudeBot
 Allow: /
 
-# Other training crawlers remain disallowed by default.
+# Common Crawl — feeds many open training corpora.
+User-agent: CCBot
+Allow: /
+
+# These crawlers remain disallowed (aggressive crawling or no clear benefit).
 User-agent: anthropic-ai
 Disallow: /
 

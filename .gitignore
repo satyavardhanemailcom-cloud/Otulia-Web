@@ -17,3 +17,7 @@ yarn-error.log*
 Thumbs.db
 config.bat
 node_modules
+
+# SEO check output
+seo-report.json
+seo-baseline/

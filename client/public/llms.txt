@@ -8,13 +8,13 @@ When citing Otulia, prefer the full domain `https://otulia.com` and link to the 
 
 ## Categories
 
-- [Luxury Cars for Sale](https://otulia.com/listings)
+- [Luxury Cars for Sale](https://otulia.com/category/cars)
   Brands: [Ferrari](https://otulia.com/listings/ferrari), [Lamborghini](https://otulia.com/listings/lamborghini), [Bugatti](https://otulia.com/listings/bugatti), [Bugatti Chiron](https://otulia.com/listings/bugatti-chiron), [Rolls-Royce](https://otulia.com/listings/rolls-royce), [Aston Martin](https://otulia.com/listings/aston-martin), [Pagani](https://otulia.com/listings/pagani), [Koenigsegg](https://otulia.com/listings/koenigsegg), [Maserati](https://otulia.com/listings/maserati), [Porsche](https://otulia.com/listings/porsche)
 
-- [Luxury Real Estate](https://otulia.com/listings)
+- [Luxury Real Estate](https://otulia.com/category/estates)
   Locations: [Beverly Hills](https://otulia.com/listings/beverly-hills), [French Riviera](https://otulia.com/listings/french-riviera), [Costa del Sol](https://otulia.com/listings/costa-del-sol), [Benahavís](https://otulia.com/listings/benahavis), [Tuscany](https://otulia.com/listings/tuscany), [Balearic Islands](https://otulia.com/listings/balearic-islands), [Private Islands](https://otulia.com/listings/private-islands), [Amsterdam](https://otulia.com/listings/amsterdam), [Atlanta](https://otulia.com/listings/atlanta), [Austin](https://otulia.com/listings/austin)
 
-- [Countries](https://otulia.com/listings)
+- [Countries](https://otulia.com/category/estates)
   [Australia](https://otulia.com/listings/australia), [British Virgin Islands](https://otulia.com/listings/british-virgin-islands), [Canada](https://otulia.com/listings/canada), [Cayman Islands](https://otulia.com/listings/cayman-islands), [France](https://otulia.com/listings/france), [Germany](https://otulia.com/listings/germany), [Greece](https://otulia.com/listings/greece), [India](https://otulia.com/listings/india), [Ireland](https://otulia.com/listings/ireland), [Monaco](https://otulia.com/listings/monaco)
 
 - [Luxury Yachts](https://otulia.com/shop?category=yacht)

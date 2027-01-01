@@ -98,7 +98,7 @@ const NavbarMobile = ({ onClose }) => {
 
                 <div className="flex flex-col gap-1">
                   <Link
-                    to="/listings"
+                    to="/account/listings"
                     onClick={handleLinkClick}
                     className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 text-sm font-medium"
                   >

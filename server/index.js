@@ -14,7 +14,13 @@ const RankingCategory = require("./models/RankingCategory.model.js");
 require("./models/ContentCreatorNominee.model.js");
 const User = require("./models/User.model.js");
 const Listing = require("./models/Listing.model.js");
+const BlogPost = require("./models/BlogPost.model.js");
+// Search-only title/description overrides per path; SEO.jsx reads the same file.
+const seoOverrides = require("../client/src/data/seoOverrides.json");
+// Listing title/description formula, shared with client/src/components/SEO.jsx.
+const listingSeoModule = import(require("url").pathToFileURL(path.join(__dirname, "../client/src/utils/listingSeo.js")).href);
 const { dealerSlug, getPublicDealers } = require("./utils/publicDealers.js");
+const { landingTopicFilter, isApprovedLandingTopic } = require("./utils/landingInventory.js");
 
 // middleware import
 const corsMiddleware = require("./middleware/cors.middleware.js");
@@ -87,7 +93,9 @@ const LEGACY_410 = [
   /^\/product-page(\/|$)/,
   /^\/category\/(?!(cars|estates|yachts|bikes)$)[^/]+$/,
   /^\/category-page(\/|$)/,
-  /^\/(members-area|courses-1|portfolio|portfolio-collections|account)(\/|$)/,
+  /^\/(members-area|courses-1|portfolio|portfolio-collections)(\/|$)/,
+  // Old store account pages are gone; /account/listings is the current My Listings page.
+  /^\/account(?!\/listings$)(\/|$)/,
   /^\/(loyalty|blog-feed\.xml|password|_zc|120)$/,
   /^\/(sitemap_[a-z0-9_]+|[a-z0-9-]+-sitemap)\.xml$/,
   /^\/9-[a-z0-9-]+$/,
@@ -282,6 +290,16 @@ app.get(/^\/asset\/(car|estate|bike|yacht)\/([^/]+)\/?$/i, async (req, res, next
     }
 
     const seo = assetSeoDetails(asset);
+    const { listingPlace, listingPriceText, listingSearchTitle, listingSearchDescription } = await listingSeoModule;
+    const place = listingPlace({ location: seo.location, city: asset.specification?.city, country: asset.specification?.country });
+    seo.title = listingSearchTitle({ name: seo.searchName, type: asset.type, place });
+    seo.summary = listingSearchDescription({
+      name: seo.searchName,
+      type: asset.type,
+      place,
+      priceText: listingPriceText(asset),
+      description: asset.description,
+    });
     const title = seo.title;
     const description = seo.summary || `Explore ${asset.title} on Otulia, the luxury marketplace.`;
     const image = socialPreviewImage(seo.images[0]) || "https://otulia.com/images/exclusive_club_bg.jpg";
@@ -550,8 +568,9 @@ app.get(/^\/ranking\/([^/]+)\/([^/]+)\/?$/i, async (req, res) => {
       });
 
     const categoryTitle = String(category.title || "Otulia Ranking");
-    const title = /\botulia\b/i.test(categoryTitle) ? `${categoryTitle} | Rankings` : `${categoryTitle} | Otulia Rankings`;
-    const description = String(category.shortDescription || category.detailedDescription || `Explore Otulia's ${categoryTitle.toLowerCase()} and see how they rank.`)
+    const seoOverride = seoOverrides[`/ranking/${categoryPath}/${categorySlug}`];
+    const title = seoOverride?.title || (/\botulia\b/i.test(categoryTitle) ? `${categoryTitle} | Rankings` : `${categoryTitle} | Otulia Rankings`);
+    const description = seoOverride?.description || String(category.shortDescription || category.detailedDescription || `Explore Otulia's ${categoryTitle.toLowerCase()} and see how they rank.`)
       .replace(/\s+/g, " ").trim().slice(0, 300);
     const socialImage = publicUrl(category.bannerImage || category.categoryImage || rankedNominees.find((nominee) => nominee.image)?.image) || "https://otulia.com/images/exclusive_club_bg.jpg";
     const indexPath = path.join(distPath, "index.html");
@@ -872,9 +891,18 @@ app.get(/^\/(?:$|shop|rent|community|seller|sellwithus|pricing|about|reviews|faq
 
 app.get(/^\/journal\/([^/]+)\/?$/i, async (req, res, next) => {
   const slug = req.path.match(/^\/journal\/([^/]+)\/?$/i)?.[1]?.toLowerCase();
-  const article = slug ? readJournalMetadata(slug) : null;
-  if (!article) return next();
   try {
+    // Hand-written stories first, then published CMS posts. Drafts and unknown
+    // slugs return a real 404 instead of an empty 200 page.
+    let article = slug ? readJournalMetadata(slug) : null;
+    if (!article && slug) {
+      const post = await BlogPost.findOne({ slug, status: "published" }).select("title excerpt").lean();
+      if (post) article = { title: post.title, description: post.excerpt || `${post.title}, from the Otulia Journal.` };
+    }
+    if (!article) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      return res.status(404).type("html").send("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>Article not found | Otulia</title></head><body><main><h1>Article not found</h1><a href=\"/journal\">Browse the Otulia Journal</a></main></body></html>");
+    }
     const title = `${article.title} | Otulia Journal`;
     const canonical = `https://otulia.com/journal/${encodeURIComponent(slug)}`;
     return renderPublicPage(req, res, { title, description: article.description, canonical });
@@ -887,14 +915,15 @@ app.get(/^\/journal\/([^/]+)\/?$/i, async (req, res, next) => {
 app.get(/^\/dealer\/([^/]+)\/?$/i, async (req, res, next) => {
   try {
     const identifier = decodeURIComponent(req.path.match(/^\/dealer\/([^/]+)\/?$/i)[1]);
-    let user = await User.findOne({ email: identifier.toLowerCase() })
-      .select("email name company profilePicture plan agentDescription createdAt")
-      .lean();
-    if (!user && !identifier.includes("@")) {
+    const isEmailIdentifier = identifier.includes("@");
+    const profileFields = "email name company profilePicture plan agentDescription createdAt";
+    let user = await User.findOne({ email: identifier.toLowerCase() }).select(profileFields).lean();
+    if (!user && !isEmailIdentifier) {
+      const identifierSlug = dealerSlug(identifier);
       const candidates = await User.find({ "company.companyName": { $type: "string", $ne: "" } })
-        .select("email name company profilePicture plan agentDescription createdAt")
+        .select(profileFields)
         .lean();
-      user = candidates.find((candidate) => dealerSlug(candidate.company?.companyName) === dealerSlug(identifier));
+      user = candidates.find((candidate) => dealerSlug(candidate.company?.companyName) === identifierSlug);
     }
     const email = user?.email || identifier.toLowerCase();
     const companySearchTerm = user?.company?.companyName || identifier.split("@")[0].replace(/[._-]/g, " ");
@@ -916,11 +945,27 @@ app.get(/^\/dealer\/([^/]+)\/?$/i, async (req, res, next) => {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
       return res.status(404).type("html").send("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>Dealer not found | Otulia</title></head><body><main><h1>Dealer not found</h1></main></body></html>");
     }
+    // Public dealer URLs use a company-name slug, never an email address. Email
+    // URLs (older links, Search Console history) 301 to the slug of the account's
+    // own company name, which /api/auth/public-profile resolves back to the same
+    // account. A company label that appears only on listings is not used: it can
+    // be shared by several accounts (e.g. "Otulia Private Seller") and the API
+    // cannot map it back to one dealer.
+    const canonicalSlug = dealerSlug(user?.company?.companyName)
+      || (isEmailIdentifier ? "" : dealerSlug(identifier));
+    if (canonicalSlug && identifier.toLowerCase() !== canonicalSlug) {
+      return res.redirect(301, `/dealer/${encodeURIComponent(canonicalSlug)}`);
+    }
     const name = user?.company?.companyName || user?.name || assets[0]?.agent?.company || "Luxury Asset Dealer";
     const description = String(user?.company?.description || user?.agentDescription || `Explore current luxury listings from ${name} on Otulia.`).replace(/\s+/g, " ").trim().slice(0, 300);
     const title = `${name} | Luxury Listings on Otulia`;
-    const profileIdentifier = user?.company?.companyName ? dealerSlug(user.company.companyName) : identifier;
-    return renderPublicPage(req, res, { title, description, canonical: `https://otulia.com/dealer/${encodeURIComponent(profileIdentifier)}`, assets: assets.slice(0, 20) });
+    if (!canonicalSlug) {
+      // No company name to build a URL from: keep the page reachable for existing
+      // links but out of the index, so email addresses stop appearing in search.
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      return renderPublicPage(req, res, { title, description, canonical: `https://otulia.com/dealer/${encodeURIComponent(identifier.toLowerCase())}`, assets: assets.slice(0, 20), noindex: true });
+    }
+    return renderPublicPage(req, res, { title, description, canonical: `https://otulia.com/dealer/${encodeURIComponent(canonicalSlug)}`, assets: assets.slice(0, 20) });
   } catch (error) {
     console.error("Dealer profile HTML error:", error);
     return next(error);
@@ -932,20 +977,20 @@ app.get(/^\/dealer\/([^/]+)\/?$/i, async (req, res, next) => {
 app.get(/^\/listings\/([^/]+)\/?$/i, async (req, res, next) => {
   try {
     const topic = decodeURIComponent(req.path.match(/^\/listings\/([^/]+)\/?$/i)[1]).toLowerCase();
+    if (!(await isApprovedLandingTopic(topic))) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      return res.status(404).type("html").send("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\"><title>Page not found | Otulia</title></head><body><main><h1>Page not found</h1><p>This collection does not exist.</p><a href=\"/shop\">Browse all listings</a></main></body></html>");
+    }
     const words = topic.replace(/-/g, " ");
-    const expression = new RegExp(safePattern(words), "i");
     const assets = [];
     for (const [category, Model] of Object.entries(listingModels)) {
-      const matches = await Model.find({
-        status: "Active",
-        type: "Sale",
-        $or: [{ title: expression }, { brand: expression }, { location: expression }, { "specification.city": expression }, { "specification.country": expression }],
-      }).select("title description images brand location price isPriceOnRequest type updatedAt").sort({ updatedAt: -1 }).limit(20).lean();
+      const matches = await Model.find(landingTopicFilter(topic)).select("title description images brand location price isPriceOnRequest type updatedAt").sort({ updatedAt: -1 }).limit(20).lean();
       assets.push(...matches.map((asset) => ({ ...asset, categoryPath: category })));
     }
     const label = words.replace(/\b\w/g, (letter) => letter.toUpperCase());
-    const title = `${label} Luxury Listings for Sale | Otulia`;
-    const description = `Explore luxury cars and properties in ${label}, including active listings from dealers and private sellers on Otulia.`;
+    const seoOverride = seoOverrides[`/listings/${topic}`];
+    const title = seoOverride?.title || `${label} Luxury Listings for Sale | Otulia`;
+    const description = seoOverride?.description || `Explore luxury cars and properties in ${label}, including active listings from dealers and private sellers on Otulia.`;
     if (!assets.length) {
       res.setHeader("X-Robots-Tag", "noindex, follow");
       return renderPublicPage(req, res, { title, description, canonical: `https://otulia.com/listings/${topic}`, noindex: true });
@@ -957,7 +1002,11 @@ app.get(/^\/listings\/([^/]+)\/?$/i, async (req, res, next) => {
   }
 });
 
-app.get(/^\/(?:login|signup|cart|profile|success|inventory|favorites|admin|content-management|listings)(?:\/.*)?$/i, async (req, res) => {
+// The private "My Listings" page moved to /account/listings; /listings/* is for
+// public landing pages, so the bare old path redirects.
+app.get(/^\/listings\/?$/i, (req, res) => res.redirect(301, "/account/listings"));
+
+app.get(/^\/(?:login|signup|cart|profile|success|inventory|favorites|admin|content-management|account)(?:\/.*)?$/i, async (req, res) => {
   const route = req.path.split("/").filter(Boolean)[0] || "account";
   const labels = {
     login: ["Sign in to Otulia", "Sign in to manage your Otulia account."],
@@ -969,7 +1018,7 @@ app.get(/^\/(?:login|signup|cart|profile|success|inventory|favorites|admin|conte
     favorites: ["Your Favorites | Otulia", "View your saved luxury listings."],
     admin: ["Otulia Administration", "Administrative tools for Otulia."],
     "content-management": ["Otulia Content Management", "Manage Otulia website content."],
-    listings: ["Your Listings | Otulia", "Manage listings associated with your Otulia account."],
+    account: ["Your Listings | Otulia", "Manage listings associated with your Otulia account."],
   };
   const [title, description] = labels[route] || ["Account | Otulia", "Manage your Otulia account."];
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -1118,7 +1167,7 @@ const clientRoutes = new Set([
   "/faq",
   "/profile",
   "/success",
-  "/listings",
+  "/account/listings",
   "/inventory",
   "/favorites",
   "/admin",
